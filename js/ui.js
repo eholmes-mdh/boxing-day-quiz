@@ -22,9 +22,46 @@
     const s = ICONS[name] || ICONS.star;
     return `<span class="av" style="width:${size}px;height:${size}px;background:linear-gradient(150deg,${s[0]},${s[1]});box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 18px ${s[1]}55"><svg viewBox="0 0 24 24" width="52%" height="52%" aria-hidden="true"><path d="${s[2]}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
   }
+  // Photos are shrunk smoothly to the size they are shown at. Browsers scale big photos down
+  // roughly on some screens (especially on the scaled TV), which makes them look grainy.
+  const THUMBS = new Map();
+  function thumbPx(size) { return Math.min(640, Math.max(64, Math.ceil(size * 2.5 / 32) * 32)); }
+  function makeThumb(url, px) {
+    const key = px + '|' + url;
+    if (THUMBS.has(key)) return;
+    THUMBS.set(key, null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        // square centre crop, then halve step by step for a clean result
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        let src = img, sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2, sw = side;
+        while (sw / 2 >= px) {
+          const c = document.createElement('canvas'); c.width = c.height = Math.round(sw / 2);
+          const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+          g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
+          src = c; sx = 0; sy = 0; sw = c.width;
+        }
+        const out = document.createElement('canvas'); out.width = out.height = Math.min(px, Math.round(sw));
+        const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.drawImage(src, sx, sy, sw, sw, 0, 0, out.width, out.height);
+        out.toBlob((b) => {
+          if (!b) return;
+          const u = URL.createObjectURL(b);
+          THUMBS.set(key, u);
+          document.querySelectorAll('img[data-av]').forEach((el) => { if (el.dataset.av === key) el.src = u; });
+        }, 'image/png');
+      } catch (e) { /* the photo host doesn't allow it: keep the original */ }
+    };
+    img.src = url;
+  }
   function avatar(p, size) {
     if (p && p.photo_url && /^(https:|data:image\/)/.test(p.photo_url)) {
-      return `<span class="av" style="width:${size}px;height:${size}px"><img src="${esc(p.photo_url)}" alt=""></span>`;
+      const px = thumbPx(size), key = px + '|' + p.photo_url;
+      makeThumb(p.photo_url, px);
+      const ready = THUMBS.get(key);
+      return `<span class="av" style="width:${size}px;height:${size}px"><img src="${esc(ready || p.photo_url)}" data-av="${esc(key)}" alt="" decoding="async"></span>`;
     }
     return iconTile(p ? p.avatar : 'star', size);
   }
