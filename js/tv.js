@@ -189,10 +189,11 @@
   }
   const baubles = (w) => `<svg aria-hidden="true" width="500" height="720" viewBox="0 0 500 720" style="position:absolute;right:${w || 30}px;top:0;pointer-events:none">${bauble('b1', 300, 410, 150, '#FF7083', '#C4142F', '#4D0613', 0)}${bauble('b2', 110, 260, 64, '#FFE7A3', '#D9A230', '#6B4710', -1.5)}${bauble('b3', 440, 190, 54, '#6FE3B0', '#14865A', '#063A26', -3)}</svg>`;
 
-  // Quizmaster badge on the splash, floating in a gold glow
+  // Quizmaster cartoon on the splash, in a spotlight
   function hostArt() {
-    return `<div aria-hidden="true" style="position:absolute;right:-40px;top:20px;width:720px;height:720px;pointer-events:none;background:radial-gradient(closest-side,rgba(246,196,83,.28),rgba(246,196,83,.08) 60%,transparent)"></div>
-      <img class="float" src="img/badge.webp?v=11" alt="Boxing Day Family Quiz 2026 with your quizmaster" style="position:absolute;right:46px;top:74px;width:590px;height:590px;pointer-events:none;filter:drop-shadow(0 24px 50px rgba(0,0,0,.55))" onerror="this.remove()">`;
+    return `<div aria-hidden="true" style="position:absolute;right:0;top:0;width:620px;height:720px;pointer-events:none;background:radial-gradient(260px 560px at 50% 64%,rgba(246,196,83,.22),transparent 70%),conic-gradient(from 168deg at 50% -4%,transparent 0deg,rgba(255,236,170,.10) 8deg,rgba(255,236,170,.10) 24deg,transparent 32deg)"></div>
+      <img class="float" src="img/host.webp?v=22" alt="Your quizmaster" style="position:absolute;right:52px;bottom:0;height:650px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
+      <div style="position:absolute;right:${52 + 504 / 2}px;transform:translateX(50%);bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">YOUR QUIZMASTER</div>`;
   }
 
   function qr(url) {
@@ -207,12 +208,12 @@
     const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const showHost = (g.settings || {}).host_photo !== false;
     return `${glow('radial-gradient(760px 620px at 78% 55%,#2A0D18 0%,transparent 70%),radial-gradient(900px 600px at 10% 10%,#1B5E3C 0%,#090C17 70%)')}${showHost ? hostArt() : baubles()}
-      ${UI.drift(1280, 70)}<div class="scr" style="padding:92px 64px 52px">
-        <div style="max-width:${showHost ? 620 : 700}px;display:flex;flex-direction:column;gap:18px">
+      ${UI.drift(1280, 70)}<div class="scr" style="padding:${showHost ? 70 : 92}px 64px 52px">
+        ${showHost ? `<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${esc(g.title)}</h1><img src="img/title.webp?v=22" alt="" style="width:440px;height:auto;margin:-36px 0 0 -14px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))" onerror="this.remove()">` : `<div style="max-width:700px;display:flex;flex-direction:column;gap:18px">
           <div class="row" style="font-size:18px;font-weight:600;color:var(--gold);gap:10px">${HOLLY}${esc(date)}</div>
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
           ${g.subtitle ? `<div style="font-size:22px;color:var(--soft)">${esc(g.subtitle)}</div>` : ''}
-        </div>
+        </div>`}
         <div style="margin-top:auto;display:flex;align-items:flex-end;gap:26px;max-width:${showHost ? 640 : 820}px">
           <div style="display:flex;gap:18px;align-items:center;border-radius:22px;padding:16px 22px 16px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">
             ${window.qrcode ? `<div style="width:128px;height:128px;border-radius:12px;background:#fff;padding:6px;flex:none">${qr(url)}</div>` : ''}
