@@ -197,7 +197,7 @@
     return `<div aria-hidden="true" style="position:absolute;right:0;top:0;width:700px;height:720px;pointer-events:none;background:radial-gradient(300px 560px at 62% 60%,rgba(246,196,83,.2),transparent 70%),radial-gradient(200px 220px at 18% 78%,rgba(246,196,83,.16),transparent 70%),conic-gradient(from 168deg at 62% -4%,transparent 0deg,rgba(255,236,170,.10) 8deg,rgba(255,236,170,.10) 26deg,transparent 34deg)"></div>
       <img src="img/host.webp?v=29" alt="Your quizmaster" style="position:absolute;right:28px;bottom:0;height:650px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
       <img src="img/frank.webp?v=29" alt="Frank" style="position:absolute;left:612px;bottom:10px;height:372px;pointer-events:none;filter:${FRANK_GLOW}" onerror="this.remove()">
-      ${label ? `<div style="position:absolute;right:178px;transform:translateX(50%);bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}`;
+      ${label ? `<div style="position:absolute;${label.length > 24 ? 'right:24px' : 'right:178px;transform:translateX(50%)'};max-width:560px;overflow:hidden;text-overflow:ellipsis;bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 ${label.length > 30 ? 16 : 18}px Inter,sans-serif;display:block;line-height:46px;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}`;
   }
 
   function qr(url) {
@@ -206,26 +206,31 @@
     return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   }
 
+  // one tidy row of player faces; any extra show as +N
+  function pplRow(max) {
+    const n = S.players.length;
+    if (!n) return '<div style="font-size:17px;font-weight:600;color:var(--soft)">Waiting for players</div>';
+    const show = n > max ? max - 1 : n;
+    return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap">${S.players.slice(0, show).map((p) => avatar(p, 40)).join('')}${n > show ? `<span style="flex:none;height:40px;min-width:40px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">+${n - show}</span>` : ''}<span style="flex:none;margin-left:6px;font-size:17px;font-weight:600;white-space:nowrap">${n} ${n === 1 ? 'player' : 'players'}</span></div>`;
+  }
+
   // ---------- screens ----------
   function lobby(g) {
     const url = joinUrl(g.code);
     const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const showHost = (g.settings || {}).host_photo !== false;
     return `${glow('radial-gradient(760px 620px at 78% 55%,#2A0D18 0%,transparent 70%),radial-gradient(900px 600px at 10% 10%,#1B5E3C 0%,#090C17 70%)')}${showHost ? hostArt() : baubles()}
-      ${UI.drift(1280, 70)}<div class="scr" style="padding:${showHost ? 70 : 92}px 64px 52px">
-        ${showHost ? `<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${esc(g.title)}</h1><img src="img/title.webp?v=22" alt="" style="width:440px;height:auto;margin:-36px 0 0 -14px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))" onerror="this.remove()">` : `<div style="max-width:700px;display:flex;flex-direction:column;gap:18px">
+      ${UI.drift(1280, 70)}<div class="scr" style="padding:${showHost ? 70 : 92}px 64px 62px">
+        ${showHost ? `<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${esc(g.title)}</h1><img src="img/title.webp?v=22" alt="" style="width:390px;height:auto;margin:-40px 0 0 -10px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))" onerror="this.remove()">` : `<div style="max-width:700px;display:flex;flex-direction:column;gap:18px">
           <div class="row" style="font-size:18px;font-weight:600;color:var(--gold);gap:10px">${HOLLY}${esc(date)}</div>
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
           ${g.subtitle ? `<div style="font-size:22px;color:var(--soft)">${esc(g.subtitle)}</div>` : ''}
         </div>`}
-        <div style="margin-top:auto;display:flex;align-items:flex-end;gap:22px;max-width:${showHost ? 560 : 820}px">
-          <div style="display:flex;gap:18px;align-items:center;border-radius:22px;padding:16px 22px 16px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">
-            ${window.qrcode ? `<div style="width:128px;height:128px;border-radius:12px;background:#fff;padding:6px;flex:none">${qr(url)}</div>` : ''}
-            <div><div style="font-size:15px;font-weight:600;color:var(--soft)">${window.qrcode ? 'Scan to play, or enter code' : 'Join on your phone with code'}</div><div class="q" style="font-weight:800;font-size:46px;letter-spacing:.14em;color:var(--gold);line-height:1.15">${esc(g.code)}</div></div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:10px;padding-bottom:6px;flex:1">
-            <div class="ppl">${S.players.slice(0, 14).map((p) => avatar(p, 44)).join('')}</div>
-            <div style="font-size:17px;font-weight:600">${S.players.length ? S.players.length + (S.players.length === 1 ? ' player' : ' players') : 'Waiting for players'}</div>
+        <div style="margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:${showHost ? 560 : 820}px">
+          ${pplRow(showHost ? 9 : 14)}
+          <div style="flex:none;display:flex;gap:18px;align-items:center;border-radius:22px;padding:16px 26px 16px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">
+            ${window.qrcode ? `<div style="width:118px;height:118px;border-radius:12px;background:#fff;padding:6px;flex:none">${qr(url)}</div>` : ''}
+            <div style="flex:none"><div style="font-size:15px;font-weight:600;color:var(--soft)">${window.qrcode ? 'Scan to play, or enter code' : 'Join on your phone with code'}</div><div class="q" style="font-weight:800;font-size:46px;letter-spacing:.14em;color:var(--gold);line-height:1.15;white-space:nowrap">${esc(g.code)}</div></div>
           </div>
         </div>
       </div>`;
