@@ -139,6 +139,13 @@ create policy scores_read on scores for select using (true);
 drop policy if exists scores_host on scores;
 create policy scores_host on scores for all to authenticated using (true) with check (true);
 
+-- Table permissions (newer Supabase projects don't grant these automatically).
+-- The row rules above still decide exactly which rows each side can touch.
+grant usage on schema public to anon, authenticated;
+grant select on games, players, buzzes, scores to anon;
+grant insert on answers, buzzes to anon;
+grant select, insert, update, delete on games, players, questions, answers, buzzes, scores to authenticated;
+
 -- Live updates
 do $$
 declare t text;
