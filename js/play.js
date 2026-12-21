@@ -57,7 +57,7 @@
     if (!S.me) return pick();
     const mineBuzz = S.buzzes.filter((b) => b.question_id === c.id).map((b) => b.player_id).join();
     const picking = S.view === 'settings' && ['lobby', 'round', 'board', 'end'].includes(g.phase);
-    const key = JSON.stringify([g.phase, c.id, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP(), picking, picking ? S.players.map((x) => [x.id, x.sound, x.name, x.nickname, x.avatar, x.photo_url]) : 0]);
+    const key = JSON.stringify([g.phase, c.id, c.stats ? c.stats.points + ':' + c.stats.asked : 0, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP(), picking, picking ? S.players.map((x) => [x.id, x.sound, x.name, x.nickname, x.avatar, x.photo_url]) : 0]);
     const nk = document.getElementById('nick');
     if (nk) S.nickDraft = nk.value;
     if (key === S.key && !force) return;
@@ -67,7 +67,7 @@
     S.key = key;
     const p = meP();
     const head = `${deco}<div class="me">${avatar(p, 40)}<div class="grow" style="font-weight:700">${esc(shown(p))}</div><div class="pts">${myScore()} pts</div><button class="btn small icon" id="gear" aria-label="Player settings" style="margin-left:4px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>`;
-    const v = picking ? settingsView : { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, end: endView }[g.phase] || waiting;
+    const v = picking ? settingsView : { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, stats: statsView, end: endView }[g.phase] || waiting;
     app.innerHTML = head + v(g, c);
     bind(g, c);
     timer();
@@ -160,6 +160,17 @@
     }
     // loud
     return top + (rev ? resultCard : '<div class="result bad"><div class="big">Shout it out!</div><p class="muted" style="margin:6px 0 0">This one’s out loud. The quizmaster will award the points.</p></div>');
+  }
+
+  function statsView(g, c) {
+    const st = c && c.stats, me = st && st.players.find((p) => p.id === S.me);
+    if (!me) return boardView();
+    const cell = (v, l) => `<div class="panel" style="padding:14px;text-align:center"><div class="big" style="font-size:28px;color:var(--gold)">${esc(v)}</div><div class="muted" style="font-size:13px;font-weight:600">${l}</div></div>`;
+    const mine = Object.entries(st.awards).filter(([k, a]) => a.id === S.me).map(([k]) => ({ fastest: 'Fastest finger', sharpest: 'Sharpest', streak: 'Longest streak', buzzer: 'Buzzer champion' })[k]);
+    return `<div class="eyebrow" style="font-size:15px;text-align:center;margin-top:8px">STATS ON THE TV · YOUR NUMBERS</div>
+      ${mine.length ? `<div class="result good"><div class="big" style="font-size:22px">You won ${esc(mine.length > 1 ? mine.slice(0, -1).join(', ') + ' and ' + mine[mine.length - 1] : mine[0])}!</div></div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${cell((me.tie ? 'Joint ' : '') + ordinal(me.rank), 'Place')}${cell(me.score, 'Points')}${cell(me.correct + ' / ' + st.asked, 'Correct')}${cell(me.avg != null ? me.avg + 's' : '–', 'Average answer')}</div>
+      ${me.bestRound ? `<p class="center muted" style="margin:0">Your best round: <b style="color:var(--ink)">${esc(me.bestRound)}</b></p>` : ''}`;
   }
 
   function boardView() {

@@ -55,7 +55,7 @@
     S.key = key;
     const was = S.phase, wasQ = S.qid;
     S.phase = g.phase; S.qid = c.id;
-    const screen = { lobby, round, open: question, locked: question, reveal: question, board, end }[g.phase] || lobby;
+    const screen = { lobby, round, open: question, locked: question, reveal: question, board, stats: statsScreen, end }[g.phase] || lobby;
     view.innerHTML = screen(g, c);
     if (g.phase === 'reveal' && (was !== 'reveal' || wasQ !== c.id)) confetti(stage, 90);
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
@@ -294,6 +294,45 @@
     if (g.phase === 'reveal') { const n = Object.values(scorers(c)).filter((v) => v > 0).length; return n ? `${n} of ${S.players.length} scored` : 'Nobody got that one!'; }
     if (['choice', 'text'].includes(c.type)) return `${(c.answered || []).length} of ${S.players.length} answered`;
     return '';
+  }
+
+  // The story so far: awards, points by round, toughest and easiest questions
+  function statsScreen(g, c) {
+    const st = c && c.stats;
+    if (!st || !st.players.length) return board(g, c);
+    const P = (id) => S.players.find((p) => p.id === id);
+    const RC = ['#F6C453', '#34D399', '#5B8CFF', '#FF5A6E', '#B07CFF', '#2EC4D6', '#FF9F43', '#9BD8FF'];
+    const AW = [['fastest', 'FASTEST FINGER', '#F6C453'], ['sharpest', 'SHARPEST', '#34D399'], ['streak', 'LONGEST STREAK', '#9BD8FF'], ['buzzer', 'BUZZER CHAMPION', '#FF5A6E']];
+    const cards = AW.filter(([k]) => st.awards[k] && P(st.awards[k].id)).slice(0, 4).map(([k, t, col]) => {
+      const p = P(st.awards[k].id);
+      return `<div style="flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-top:3px solid ${col}">${avatar(p, 58)}<div style="min-width:0"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:${col}">${t}</div><div class="q" style="font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div><div style="font-size:15px;color:var(--soft)">${esc(st.awards[k].value)}</div></div></div>`;
+    }).join('');
+    const rows = st.players.slice(0, 7);
+    const top = Math.max(1, ...rows.map((p) => p.byRound.reduce((a, v) => a + Math.max(0, v), 0)));
+    const rh = Math.max(38, Math.min(66, Math.floor((cards ? 330 : 470) / rows.length))), bh = Math.round(rh * 0.5), av = Math.min(48, rh - 6);
+    const bars = rows.map((r) => {
+      const p = P(r.id); if (!p) return '';
+      const segs = r.byRound.map((v, i) => v > 0 ? `<i style="display:block;height:100%;width:${(100 * v / top).toFixed(2)}%;background:${RC[i % RC.length]};border-right:2px solid #0B0F1D" title="${esc(st.rounds[i].name)}: ${v}"></i>` : '').join('');
+      return `<div style="display:flex;align-items:center;gap:12px;height:${rh}px">${avatar(p, av)}<div style="width:160px;flex:none;font-weight:700;font-size:${rh > 50 ? 20 : 17}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div><div style="flex:1;height:${bh}px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06);display:flex">${segs}</div><div class="q" style="width:58px;text-align:right;font-size:${rh > 50 ? 26 : 21}px">${r.score}</div></div>`;
+    }).join('');
+    const legend = st.rounds.map((r, i) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:14px;color:var(--soft)"><i style="width:12px;height:12px;border-radius:3px;background:${RC[i % RC.length]}"></i>${esc(r.name)}</span>`).join('');
+    const fact = (title, f, col) => f ? `<div style="padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:${col}">${title}</div><div style="font-size:17px;font-weight:600;margin:6px 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(f.text)}</div><div style="font-size:15px;color:var(--soft)">${f.got === 0 ? 'Nobody got it!' : f.got === f.of ? 'Everyone got it' : `Only ${f.got} of ${f.of} got it`}</div></div>` : '';
+    const factEasy = (f) => f ? `<div style="padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--green)">EASIEST QUESTION</div><div style="font-size:17px;font-weight:600;margin:6px 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(f.text)}</div><div style="font-size:15px;color:var(--soft)">${f.got} of ${f.of} got it</div></div>` : '';
+    const lastRound = st.rounds.length ? st.rounds[st.rounds.length - 1] : null;
+    return `${glow('radial-gradient(900px 520px at 80% 0%,#2A1A3E 0%,transparent 70%),radial-gradient(900px 560px at 0% 100%,#123A2B 0%,#090C17 70%)')}
+      <div class="scr" style="gap:20px">
+        <div class="hdr"><div class="grow"><div class="logo" style="font-size:16px;color:var(--soft)">${HOLLY}${esc(g.title)}</div><h1 class="q" style="font-size:42px;margin-top:6px">${lastRound ? 'The story so far' : 'Quiz stats'}</h1></div>
+          <div style="text-align:right"><div class="q" style="font-size:34px;color:var(--gold)">${st.asked}</div><div style="font-size:14px;color:var(--soft)">questions asked</div></div>
+          <div style="text-align:right;margin-left:18px"><div class="q" style="font-size:34px;color:var(--gold)">${st.points}</div><div style="font-size:14px;color:var(--soft)">points scored</div></div></div>
+        ${cards ? `<div style="display:flex;gap:14px">${cards}</div>` : ''}
+        <div style="flex:1;display:flex;gap:24px;min-height:0">
+          <div style="flex:1.7;min-width:0;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--gold)">POINTS BY ROUND</div><div>${legend}</div></div>
+            <div style="display:flex;flex-direction:column;gap:2px;margin-top:4px">${bars}</div>
+          </div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">${fact('TOUGHEST QUESTION', st.toughest, '#FF5A6E')}${factEasy(st.easiest)}</div>
+        </div>
+      </div>`;
   }
 
   function board(g, c) {

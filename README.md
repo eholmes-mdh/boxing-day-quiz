@@ -64,6 +64,8 @@ Any question can have a **picture** (shown big on the TV: use it for a family ph
 
 The **plus and minus** buttons next to each score give or take 5 points at any time, and **Undo last score** reverses the most recent change.
 
+**Show stats** (on the Run page, or the button on the Stats tab) puts a stats screen on the TV: awards for fastest finger, sharpest, longest streak and buzzer champion, a points-by-round chart, and the toughest and easiest questions. Each phone shows that player's own numbers.
+
 The **Stats** tab shows points per round, correct answers, average answer time, fastest finger, longest streak and most correct. The final screen on the TV shows the podium and awards.
 
 ## Good to know

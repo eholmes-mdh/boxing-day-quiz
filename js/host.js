@@ -6,7 +6,7 @@
   const S = { tab: 'run', games: [], game: null, players: [], questions: [], scores: [], answers: [], buzzes: [], pf: null, qf: null, unsub: null, lockSent: null };
   const CODES = ['HOLLY', 'ROBIN', 'TINSEL', 'FROST', 'CAROL', 'BAUBLE', 'SPROUT', 'CRACKER', 'JINGLE', 'COCOA', 'SLEIGH', 'STAR'];
   const TYPES = { choice: 'Multiple choice', text: 'Typed answer', buzzer: 'Buzzer', loud: 'Out loud', hum: 'Hum it' };
-  const PHASES = { lobby: 'Splash screen', round: 'Round title', open: 'Question open', locked: 'Answers locked', reveal: 'Answer revealed', board: 'Leaderboard', end: 'Final results' };
+  const PHASES = { stats: 'Stats on TV', lobby: 'Splash screen', round: 'Round title', open: 'Question open', locked: 'Answers locked', reveal: 'Answer revealed', board: 'Leaderboard', end: 'Final results' };
 
   function toast(msg) {
     document.querySelectorAll('.toast').forEach((x) => x.remove());
@@ -197,6 +197,47 @@
     renderRun();
   }
   async function board() { await setGame({ phase: 'board' }); renderRun(); }
+  async function stats() { await setGame({ phase: 'stats', current: Object.assign({}, S.game.current || {}, { stats: computeStats() }) }); renderRun(); }
+
+  // Everything the TV and phones need for the stats screen, worked out here (they can't read answers)
+  function computeStats() {
+    const opened = (S.game.settings || {}).opened || {};
+    const asked = S.questions.filter((q) => opened[q.id]);
+    const roundIds = [...new Set(asked.map((q) => q.round))].sort((a, b) => a - b);
+    const rounds = roundIds.map((r) => ({ round: r, name: (S.questions.find((q) => q.round === r) || {}).round_name || 'Round ' + r }));
+    const rk = ranked(S.players, S.scores);
+    const per = (pid, r) => S.scores.filter((s) => s.player_id === pid && s.round === r).reduce((a, s) => a + s.delta, 0);
+    const right = (pid) => new Set(S.scores.filter((s) => s.player_id === pid && s.question_id && s.delta > 0 && s.note !== 'hum').map((s) => s.question_id)).size;
+    const times = (pid) => S.answers.filter((a) => a.player_id === pid && opened[a.question_id]).map((a) => new Date(a.created_at) - new Date(opened[a.question_id])).filter((x) => x >= 0 && x < 600000);
+    const players = rk.map((p) => {
+      const t = times(p.id);
+      const byRound = rounds.map((r) => per(p.id, r.round));
+      const best = byRound.length ? byRound.indexOf(Math.max(...byRound)) : -1;
+      return { id: p.id, score: p.score, rank: p.rank, tie: p.tie, byRound, correct: right(p.id), avg: t.length ? +(t.reduce((a, b) => a + b, 0) / t.length / 1000).toFixed(1) : null, nAns: t.length,
+        buzz: S.scores.filter((s) => s.player_id === p.id && s.note === 'buzz' && s.delta > 0).length, bestRound: best >= 0 && byRound[best] > 0 ? rounds[best].name : null };
+    });
+    const aw = awards(S.players, asked, S.answers, S.scores, opened);
+    const awardsOut = {};
+    const fast = players.filter((p) => p.nAns >= 3 && p.avg != null).sort((a, b) => a.avg - b.avg)[0];
+    if (fast) awardsOut.fastest = { id: fast.id, value: fast.avg + 's average answer' };
+    const answerable = asked.filter((q) => q.type !== 'loud').length;
+    const sharp = players.filter((p) => answerable).sort((a, b) => b.correct - a.correct)[0];
+    if (sharp && sharp.correct) awardsOut.sharpest = { id: sharp.id, value: Math.round(100 * sharp.correct / answerable) + '% correct' };
+    if (aw.streak) awardsOut.streak = aw.streak;
+    const bz = players.slice().sort((a, b) => b.buzz - a.buzz)[0];
+    if (bz && bz.buzz) awardsOut.buzzer = { id: bz.id, value: bz.buzz + (bz.buzz === 1 ? ' buzzer win' : ' buzzer wins') };
+    // toughest and easiest questions everyone could answer on their phone
+    const tested = asked.filter((q) => ['choice', 'text'].includes(q.type)).map((q) => {
+      const got = new Set(S.scores.filter((s) => s.question_id === q.id && s.delta > 0).map((s) => s.player_id)).size;
+      return { text: q.text, got, of: S.players.length };
+    });
+    const sorted = tested.slice().sort((a, b) => a.got - b.got);
+    return {
+      rounds, players, awards: awardsOut, asked: asked.length,
+      points: S.scores.reduce((a, s) => a + s.delta, 0),
+      toughest: sorted.length >= 2 ? sorted[0] : null, easiest: sorted.length >= 2 ? sorted[sorted.length - 1] : null
+    };
+  }
   async function finish() { await setGame({ phase: 'end' }); renderRun(); }
   async function splash() { await setGame({ phase: 'lobby' }); renderRun(); }
   async function next() {
@@ -247,8 +288,9 @@
       round: `<button class="btn gold" data-act="open">Open question ${S.game.current && S.game.current.round === q.round ? inRound(q).findIndex((x) => x.id === q.id) + 1 : ''}</button>`,
       open: `<button class="btn gold" data-act="lock">${['buzzer', 'loud', 'hum'].includes(q.type) ? 'Close question' : 'Lock answers now'}</button>${q.media_type === 'audio' ? '<button class="btn" data-act="replay">Replay clip on TV</button>' : ''}`,
       locked: `<button class="btn gold" data-act="reveal">Reveal answer</button><button class="btn" data-act="restart">Restart question</button>`,
-      reveal: `${nextBtn}<button class="btn" data-act="board">Show leaderboard</button>`,
-      board: nextBtn,
+      reveal: `${nextBtn}<button class="btn" data-act="board">Show leaderboard</button><button class="btn" data-act="stats">Show stats</button>`,
+      board: `${nextBtn}<button class="btn" data-act="stats">Show stats</button>`,
+      stats: `${nextBtn}<button class="btn" data-act="board">Show leaderboard</button>`,
       end: `<button class="btn" data-act="splash">Back to splash</button>`
     }[ph] || '';
     return b;
@@ -281,7 +323,7 @@
           <select id="jump" style="max-width:340px;min-height:36px">${S.questions.map((x, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>R${x.round}.${inRound(x).findIndex((y) => y.id === x.id) + 1} ${esc(x.text.slice(0, 60))}</option>`).join('')}</select>
           <button class="btn small" data-act="skip" ${i >= S.questions.length - 1 ? 'disabled' : ''}>Skip ahead</button>
           <span class="grow"></span>
-          <button class="btn small" data-act="splash">Show splash</button><button class="btn small" data-act="board">Show leaderboard</button></div>
+          <button class="btn small" data-act="splash">Show splash</button><button class="btn small" data-act="board">Show leaderboard</button><button class="btn small" data-act="stats">Show stats</button></div>
       </div>
       <div class="panel stack" id="live">${showing ? live(q) : '<p class="muted" style="margin:0">Answers appear here once you open the question.</p>'}</div>
     </div>
@@ -336,7 +378,7 @@
     const q = qAt(pos());
     const acts = {
       import: () => importStarter(), 'tab-questions': () => { S.tab = 'questions'; renderShell(); },
-      round: () => showRound(pos()), open: () => openQ(pos()), lock, reveal, next, board, finish, splash, replay, restart: restartQ,
+      round: () => showRound(pos()), open: () => openQ(pos()), lock, reveal, next, board, stats, finish, splash, replay, restart: restartQ,
       prev: () => showRound(Math.max(0, pos() - 1)), skip: () => showRound(Math.min(S.questions.length - 1, pos() + 1)),
       undo, clearbuzz: clearBuzz
     };
@@ -550,11 +592,13 @@
     const avgT = (pid) => { const l = S.answers.filter((a) => a.player_id === pid && opened[a.question_id]).map((a) => new Date(a.created_at) - new Date(opened[a.question_id])).filter((x) => x >= 0 && x < 600000); return l.length ? (l.reduce((a, b) => a + b, 0) / l.length / 1000).toFixed(1) + 's' : '—'; };
     const card = (k, title, color) => { const a = aw[k]; const p = a && S.players.find((x) => x.id === a.id); return `<div class="panel row" style="padding:16px">${p ? avatar(p, 54) : iconTile('star', 54)}<div><div class="eyebrow" style="color:${color}">${title}</div><div class="display" style="font-size:19px">${p ? esc(shown(p)) : 'Not yet'}</div><div class="small muted">${a ? esc(a.value) : 'Needs a few more questions'}</div></div></div>`; };
     const lead = rk[0] && rk[1] ? (rk[0].score === rk[1].score ? 'It’s neck and neck at the top' : `${esc(shown(rk[0]))} leads by ${rk[0].score - rk[1].score} points`) : 'Stats';
-    m.innerHTML = `<div class="stack"><h1 style="font-size:30px">${asked ? lead : 'Stats appear once the quiz starts'}</h1>
+    m.innerHTML = `<div class="stack"><div class="row"><h1 style="font-size:30px" class="grow">${asked ? lead : 'Stats appear once the quiz starts'}</h1>${asked ? '<button class="btn gold" id="st-tv">Show stats on the TV</button>' : ''}</div>
       <div class="grid2">${card('fastest', 'FASTEST FINGER', 'var(--gold)')}${card('streak', 'LONGEST STREAK', 'var(--green)')}${card('most', 'MOST CORRECT', '#9BD8FF')}</div>
       <div class="panel tablewrap"><table><thead><tr><th scope="col">Player</th>${rounds.map(([r, n]) => `<th scope="col">${esc(n)}</th>`).join('')}<th scope="col">Total</th><th scope="col">Correct</th><th scope="col">Avg. time</th></tr></thead>
       <tbody>${rk.map((p) => `<tr><th scope="row" style="font-weight:600">${UI.ordinal(p.rank)} · ${esc(shown(p))}</th>${rounds.map(([r]) => { const v = per(p.id, r); return `<td class="${v && v === best[r] ? 'best' : ''}">${v}</td>`; }).join('')}<td><b>${p.score}</b></td><td>${right(p.id)}${asked ? ' / ' + asked : ''}</td><td>${avgT(p.id)}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted">Green marks the best score in each round. Manual plus and minus points count towards the round that was on screen.</p></div>`;
+    const st = $('#st-tv');
+    if (st) st.onclick = () => safe(async () => { await stats(); toast('Stats are on the TV'); });
   }
 
   // ---------- settings ----------
