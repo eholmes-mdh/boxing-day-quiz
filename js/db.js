@@ -24,6 +24,8 @@
   function supabaseDB() {
     const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
     const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+    const localListeners = new Set();
+    const changed = (t) => localListeners.forEach((l) => l(t));
     return {
       mode: 'live',
       async select(table, match, order) {
@@ -34,27 +36,38 @@
       },
       async insert(table, rows, opts) {
         const q = sb.from(table).insert(rows);
-        if (opts && opts.returning === false) { check(await q); return []; }
-        return check(await q.select());
+        if (opts && opts.returning === false) { check(await q); changed(table); return []; }
+        const out = check(await q.select()); changed(table); return out;
       },
       async update(table, match, patch) {
         let q = sb.from(table).update(patch);
         for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-        return check(await q.select());
+        const out = check(await q.select()); changed(table); return out;
       },
       async remove(table, match) {
         let q = sb.from(table).delete();
         for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-        check(await q);
+        check(await q); changed(table);
       },
       subscribe(gameId, tables, cb) {
         const ch = sb.channel('bdq-' + gameId + '-' + Math.random().toString(36).slice(2));
         for (const t of tables) {
           const filter = t === 'games' ? 'id=eq.' + gameId : 'game_id=eq.' + gameId;
-          ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter }, () => cb(t));
+          ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: t, filter }, () => cb(t));
+          ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: t, filter }, () => cb(t));
+          // Supabase can't filter delete notices, so listen to all deletes on the table and just refresh
+          ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: t }, () => cb(t));
         }
         ch.subscribe((status) => { if (status === 'SUBSCRIBED') cb('*'); });
-        return () => sb.removeChannel(ch);
+        // This screen's own changes show at once, without waiting for the round trip
+        const local = (t) => { if (t === '*' || tables.includes(t)) cb(t); };
+        localListeners.add(local);
+        // Safety nets: refresh when a phone wakes up or the tab comes back, and every 20 seconds
+        const wake = () => { if (document.visibilityState === 'visible') cb('*'); };
+        document.addEventListener('visibilitychange', wake);
+        window.addEventListener('online', wake);
+        const timer = setInterval(() => cb('*'), 20000);
+        return () => { sb.removeChannel(ch); localListeners.delete(local); document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake); clearInterval(timer); };
       },
       async upload(file) {
         const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
