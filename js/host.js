@@ -330,7 +330,7 @@
       <div class="panel stack" id="live">${showing ? live(q) : '<p class="muted" style="margin:0">Answers appear here once you open the question.</p>'}</div>
     </div>
     <div class="side stack"><div class="panel stack"><div class="row"><h2 style="font-size:20px" class="grow">Scores</h2><button class="btn small" data-act="undo">Undo last score</button></div>
-      <div class="list">${ranked(S.players, S.scores).map((p) => `<div class="item">${avatar(p, 38)}<span class="name grow">${esc(shown(p))}</span>
+      <div class="list scores">${ranked(S.players, S.scores).map((p) => `<div class="item">${avatar(p, 34)}<span class="name grow" title="${esc(shown(p))}">${esc(shown(p))}</span>
         <button class="btn small icon" data-act="adj" data-p="${p.id}" data-d="-5" aria-label="Take 5 from ${esc(shown(p))}">−</button><span class="score">${p.score}</span>
         <button class="btn small icon" data-act="adj" data-p="${p.id}" data-d="5" aria-label="Add 5 to ${esc(shown(p))}">+</button></div>`).join('') || '<p class="muted">Add players first.</p>'}</div>
       <p class="small muted" style="margin:0">Plus and minus give 5 points, for out-loud answers or settling arguments.</p></div>
@@ -346,7 +346,7 @@
       const a = latest(q.id), got = players.filter((p) => a[p.id]);
       return `<div class="row"><h2 style="font-size:20px" class="grow">Answers in: ${got.length} of ${players.length}</h2></div><div class="list">${players.map((p) => {
         const x = a[p.id], ok = x && x.choice === q.answer;
-        return `<div class="item">${avatar(p, 34)}<span class="name grow">${esc(shown(p))}</span>${x ? `<span class="tile ${x.choice}" style="padding:4px 10px;border-radius:9px;box-shadow:none">${esc(x.choice)}</span>` : '<span class="muted small">Waiting…</span>'}${ph === 'reveal' && x ? `<span class="small" style="width:44px;text-align:right;color:${ok ? 'var(--green)' : 'var(--muted)'}">${ok ? '+' + q.points : '0'}</span>` : ''}</div>`;
+        return `<div class="item">${avatar(p, 34)}<span class="name grow" title="${esc(shown(p))}">${esc(shown(p))}</span>${x ? `<span class="tile ${x.choice}" style="padding:4px 10px;border-radius:9px;box-shadow:none">${esc(x.choice)}</span>` : '<span class="muted small">Waiting…</span>'}${ph === 'reveal' && x ? `<span class="small" style="width:44px;text-align:right;color:${ok ? 'var(--green)' : 'var(--muted)'}">${ok ? '+' + q.points : '0'}</span>` : ''}</div>`;
       }).join('')}</div>`;
     }
     if (q.type === 'text' || q.type === 'loud') {
@@ -354,7 +354,7 @@
       const head = q.type === 'text' ? `Typed answers: ${Object.keys(a).length} of ${players.length}` : 'Award points for answers said out loud';
       return `<h2 style="font-size:20px">${head}</h2><p class="small muted" style="margin:0">Expected: ${esc(q.answer || '—')}. Mark each player. You can change a mark any time.</p><div class="list">${players.map((p) => {
         const x = a[p.id], sc = qScore(q.id, p.id), half = Math.round(q.points / 2);
-        return `<div class="item">${avatar(p, 34)}<div class="grow"><div class="name">${esc(shown(p))}</div>${q.type === 'text' ? `<div class="small" style="color:${x ? 'var(--ink)' : 'var(--muted)'}">${x ? '“' + esc(x.text) + '”' : 'No answer'}</div>` : ''}</div>
+        return `<div class="item">${avatar(p, 34)}<div class="grow"><div class="name" title="${esc(shown(p))}">${esc(shown(p))}</div>${q.type === 'text' ? `<div class="small" style="color:${x ? 'var(--ink)' : 'var(--muted)'}">${x ? '“' + esc(x.text) + '”' : 'No answer'}</div>` : ''}</div>
           <div class="marks"><button class="btn small green" data-act="mark" data-p="${p.id}" data-v="${q.points}" aria-pressed="${sc === q.points}">✓ ${q.points}</button><button class="btn small" data-act="mark" data-p="${p.id}" data-v="${half}" aria-pressed="${sc === half && half !== q.points}">½ ${half}</button><button class="btn small" data-act="mark" data-p="${p.id}" data-v="0" aria-pressed="${!sc}">✗</button></div></div>`;
       }).join('')}</div>`;
     }
@@ -371,7 +371,7 @@
       <div class="list">${order.map((b, k) => {
         const p = S.players.find((x) => x.id === b.player_id); if (!p) return '';
         const state = qScore(q.id, p.id) > 0 ? '<span style="color:var(--green);font-weight:700">Correct</span>' : wrong.has(p.id) ? '<span class="muted">Wrong</span>' : '';
-        return `<div class="item"><span class="score" style="width:30px">${k + 1}</span>${avatar(p, 34)}<div class="grow"><div class="name">${esc(shown(p))}</div><div class="small muted">${k ? '+' + ((new Date(b.created_at) - t0) / 1000).toFixed(2) + 's' : 'First!'}</div></div>${state}
+        return `<div class="item"><span class="score" style="width:30px">${k + 1}</span>${avatar(p, 34)}<div class="grow"><div class="name" title="${esc(shown(p))}">${esc(shown(p))}</div><div class="small muted">${k ? '+' + ((new Date(b.created_at) - t0) / 1000).toFixed(2) + 's' : 'First!'}</div></div>${state}
         ${turn && turn.player_id === p.id ? `<button class="btn small green" data-act="mark" data-p="${p.id}" data-v="${q.points}" data-note="buzz">Correct +${q.points}</button><button class="btn small red" data-act="wrong" data-p="${p.id}">Wrong</button>` : ''}</div>`;
       }).join('')}</div>`;
   }
@@ -421,7 +421,7 @@
       <div><label for="p-name">Real name</label><input id="p-name" type="text" value="${esc(f.name)}" placeholder="e.g. Sam"></div>
       <div><label for="p-nick">Nickname (optional)</label><input id="p-nick" type="text" value="${esc(f.nickname || '')}" placeholder="e.g. Red Nose Sam"></div>
       <div><label>Icon</label><div class="pick">${ICON_NAMES.map((n) => `<button type="button" data-icon="${n}" aria-label="${n}" aria-pressed="${!f.photo_url && f.avatar === n}">${iconTile(n, 48)}</button>`).join('')}</div></div>
-      <div><label for="p-sound">Buzzer sound</label><div class="row" style="flex-wrap:nowrap"><select id="p-sound" class="grow"><option value="">Not chosen (game show buzzer)</option>${SOUNDS.list.map((s) => { const t = S.players.find((p) => p.sound === s.id && p.id !== f.id); return `<option value="${s.id}" ${f.sound === s.id ? 'selected' : ''} ${t ? 'disabled' : ''}>${esc(s.name)}${t ? ' (' + esc(shown(t)) + ')' : ''}</option>`; }).join('')}</select><button class="btn small" id="p-hear" type="button">Play</button></div>
+      <div><label for="p-sound">Buzzer sound</label><div class="row" style="flex-wrap:nowrap"><select id="p-sound" class="grow" style="min-width:0"><option value="">Standard buzzer</option>${SOUNDS.list.map((s) => { const t = S.players.find((p) => p.sound === s.id && p.id !== f.id); return `<option value="${s.id}" ${f.sound === s.id ? 'selected' : ''} ${t ? 'disabled' : ''}>${esc(s.name)}${t ? ' (' + esc(shown(t)) + ')' : ''}</option>`; }).join('')}</select><button class="btn small" id="p-hear" type="button">Play</button></div>
         <div class="small muted" style="margin-top:6px">Players can also pick their own on their phone.</div></div>
       <div class="row"><label class="btn small" for="p-photo" style="margin:0">${f.photo_url ? 'Change photo' : 'Use a photo instead'}</label><input id="p-photo" type="file" accept="image/*" class="hidden">${f.photo_url ? '<button class="btn small" id="p-nophoto">Remove photo</button>' : ''}</div>
       <div class="row"><button class="btn gold grow" id="p-save">${f.id ? 'Save changes' : 'Add player'}</button>${f.id ? '<button class="btn" id="p-cancel">Cancel</button>' : ''}</div>`;
@@ -444,7 +444,7 @@
   function renderPlayerList() {
     if (!$('#plist')) return;
     $('#pcount').textContent = S.players.length === 1 ? '1 player' : S.players.length + ' players';
-    $('#plist').innerHTML = S.players.map((p) => `<div class="item">${avatar(p, 46)}<div class="grow"><div class="name">${esc(shown(p))}</div><div class="small muted">${[p.nickname ? esc(p.name) : '', p.sound ? 'Buzzer: ' + esc(SOUNDS.name(p.sound)) : ''].filter(Boolean).join(' · ')}</div></div>
+    $('#plist').innerHTML = S.players.map((p) => `<div class="item">${avatar(p, 46)}<div class="grow"><div class="name" title="${esc(shown(p))}">${esc(shown(p))}</div><div class="small muted">${[p.nickname ? esc(p.name) : '', p.sound ? 'Buzzer: ' + esc(SOUNDS.name(p.sound)) : ''].filter(Boolean).join(' · ')}</div></div>
       <button class="btn small" data-edit="${p.id}">Edit</button><button class="btn small" data-del="${p.id}" aria-label="Remove ${esc(shown(p))}">Remove</button></div>`).join('') || '<p class="muted">No players yet. Add the first one.</p>';
     $('#plist').querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => { const p = S.players.find((x) => x.id === b.dataset.edit); S.pf = Object.assign({}, p, { nickname: p.nickname || '' }); renderPlayerForm(); window.scrollTo({ top: 0 }); }));
     $('#plist').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => safe(async () => {

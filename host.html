@@ -6,7 +6,7 @@
 <title>Quizmaster · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=35">
+<link rel="stylesheet" href="css/app.css?v=37">
 <style>
 body{min-height:100%}
 .top{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 6px;padding:12px max(16px,3vw);background:rgba(9,12,23,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -33,6 +33,14 @@ main{max-width:1280px;margin:0 auto;padding:24px max(16px,3vw) 80px}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:rgba(246,196,83,.15);color:var(--gold)}
 .list .item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .list .item:last-child{border-bottom:0}
+.list .item>*{flex:none}
+.list .item>.grow{flex:1 1 0;min-width:0}
+.list .item .name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .item .small{overflow-wrap:anywhere}
+.list.scores .item{gap:6px}
+.list.scores .item>.av{margin-right:4px}
+.list.scores .btn.icon{width:32px;min-height:32px}
+.list.scores .score{width:40px;font-size:18px}
 .name{font-weight:600}
 .small{font-size:14px}
 .score{font-family:Sora,Inter,sans-serif;font-weight:700;font-size:19px;width:52px;text-align:center}
@@ -66,12 +74,12 @@ thead th{font-size:13px;color:var(--muted);font-weight:600}
 <div id="demo" class="demo-banner hidden">Demo mode: everything stays in this browser. Open the TV and phone pages in other tabs to try a game. See README to go live.</div>
 <div id="app"><p style="padding:40px">Loading…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=35"></script>
-<script src="js/db.js?v=35"></script>
-<script src="js/ui.js?v=35"></script>
-<script src="js/sounds.js?v=35"></script>
-<script src="js/snow.js?v=35"></script>
-<script src="js/host.js?v=35"></script>
+<script src="js/config.js?v=37"></script>
+<script src="js/db.js?v=37"></script>
+<script src="js/ui.js?v=37"></script>
+<script src="js/sounds.js?v=37"></script>
+<script src="js/snow.js?v=37"></script>
+<script src="js/host.js?v=37"></script>
 <script>SNOWFX.start(null, { area: 16000, opacity: .45 });</script>
 </body>
 </html>
