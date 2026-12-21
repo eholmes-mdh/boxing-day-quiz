@@ -6,7 +6,7 @@
 <title>TV · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 <style>
 html,body{height:100%;overflow:hidden;background:#05070F}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -45,6 +45,9 @@ html,body{height:100%;overflow:hidden;background:#05070F}
 .bar2{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}.bar2 i{display:block;height:100%;border-radius:5px;background:#5B6CFF;transition:width .6s}
 .lbr.top .bar2 i{background:var(--gold)}
 .sway{animation:sway 6s ease-in-out infinite alternate}
+.float{animation:float 5s ease-in-out infinite alternate}
+@keyframes float{from{transform:translateY(-8px) rotate(-1deg)}to{transform:translateY(8px) rotate(1deg)}}
+@media (prefers-reduced-motion:reduce){.float{animation:none}}
 #go{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(5,7,15,.85)}
 .sp{position:absolute;animation:tw 2.2s ease-in-out infinite}
 </style>
@@ -55,10 +58,10 @@ html,body{height:100%;overflow:hidden;background:#05070F}
 <audio id="clip" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="js/config.js?v=10"></script>
-<script src="js/db.js?v=10"></script>
-<script src="js/ui.js?v=10"></script>
-<script src="js/sounds.js?v=10"></script>
-<script src="js/tv.js?v=10"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/db.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
+<script src="js/sounds.js?v=11"></script>
+<script src="js/tv.js?v=11"></script>
 </body>
 </html>
