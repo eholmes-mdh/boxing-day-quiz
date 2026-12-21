@@ -5,7 +5,7 @@
   const app = $('#app');
   const S = { tab: 'run', games: [], game: null, players: [], questions: [], scores: [], answers: [], buzzes: [], pf: null, qf: null, unsub: null, lockSent: null };
   const CODES = ['HOLLY', 'ROBIN', 'TINSEL', 'FROST', 'CAROL', 'BAUBLE', 'SPROUT', 'CRACKER', 'JINGLE', 'COCOA', 'SLEIGH', 'STAR'];
-  const TYPES = { choice: 'Multiple choice', text: 'Typed answer', buzzer: 'Buzzer', loud: 'Out loud' };
+  const TYPES = { choice: 'Multiple choice', text: 'Typed answer', buzzer: 'Buzzer', loud: 'Out loud', hum: 'Hum it' };
   const PHASES = { lobby: 'Splash screen', round: 'Round title', open: 'Question open', locked: 'Answers locked', reveal: 'Answer revealed', board: 'Leaderboard', end: 'Final results' };
 
   function toast(msg) {
@@ -130,7 +130,22 @@
       id: q.id, round: q.round, round_name: q.round_name, n: r.findIndex((x) => x.id === q.id) + 1, of: r.length,
       type: q.type, text: q.text, options: q.type === 'choice' ? q.options : [], media_url: q.media_url, media_type: q.media_type,
       seconds: ['choice', 'text'].includes(q.type) ? q.seconds : 0, points: q.points, answered: [], wrong: [], play: 0, reveal: null
-    }, extra || {});
+    }, q.type === 'hum' ? { type: 'buzzer', mode: 'hum', hummer: hummerFor(q), secret: q.answer } : {}, extra || {});
+  }
+  // Who hums: your pick, otherwise take turns through the players
+  function hummerFor(q) {
+    const pick = (S.game.settings || {}).hummers || {};
+    if (pick[q.id] && S.players.find((p) => p.id === pick[q.id])) return pick[q.id];
+    if (!S.players.length) return null;
+    const hums = S.questions.filter((x) => x.type === 'hum');
+    return S.players[hums.findIndex((x) => x.id === q.id) % S.players.length].id;
+  }
+  async function setHummer(q, pid) {
+    const hummers = Object.assign({}, (S.game.settings || {}).hummers, { [q.id]: pid });
+    const patch = { settings: settings({ hummers }) };
+    const c = S.game.current;
+    if (c && c.id === q.id) patch.current = Object.assign({}, c, { hummer: pid });
+    await setGame(patch); renderRun();
   }
   const settings = (patch) => Object.assign({}, S.game.settings || {}, patch);
 
@@ -180,6 +195,11 @@
   async function mark(pid, q, delta, note) {
     await DB.remove('scores', { game_id: S.game.id, question_id: q.id, player_id: pid });
     if (delta) await DB.insert('scores', { game_id: S.game.id, player_id: pid, question_id: q.id, round: q.round, delta, note });
+    const hummer = q.type === 'hum' && S.game.current && S.game.current.hummer;
+    if (hummer && delta > 0 && hummer !== pid) {
+      await DB.remove('scores', { game_id: S.game.id, question_id: q.id, player_id: hummer });
+      await DB.insert('scores', { game_id: S.game.id, player_id: hummer, question_id: q.id, round: q.round, delta: Math.round(q.points / 2), note: 'hum' });
+    }
   }
   async function buzzWrong(pid) {
     const c = S.game.current;
@@ -210,7 +230,7 @@
     const b = {
       lobby: `<button class="btn gold" data-act="round">Start the quiz</button>`,
       round: `<button class="btn gold" data-act="open">Open question ${S.game.current && S.game.current.round === q.round ? inRound(q).findIndex((x) => x.id === q.id) + 1 : ''}</button>`,
-      open: `<button class="btn gold" data-act="lock">${['buzzer', 'loud'].includes(q.type) ? 'Close question' : 'Lock answers now'}</button>${q.media_type === 'audio' ? '<button class="btn" data-act="replay">Replay clip on TV</button>' : ''}`,
+      open: `<button class="btn gold" data-act="lock">${['buzzer', 'loud', 'hum'].includes(q.type) ? 'Close question' : 'Lock answers now'}</button>${q.media_type === 'audio' ? '<button class="btn" data-act="replay">Replay clip on TV</button>' : ''}`,
       locked: `<button class="btn gold" data-act="reveal">Reveal answer</button><button class="btn" data-act="restart">Restart question</button>`,
       reveal: `${nextBtn}<button class="btn" data-act="board">Show leaderboard</button>`,
       board: nextBtn,
@@ -223,7 +243,7 @@
     const m = $('#main');
     if (!m || S.tab !== 'run') return;
     if (!S.questions.length) {
-      m.innerHTML = `<div class="panel stack" style="max-width:640px"><h1 style="font-size:28px">No questions yet</h1><p class="muted" style="margin:0">Load the starter pack of 40 questions (the file <b>starter-questions.json</b> from the zip, kept on your computer), then add your own.</p><div class="row"><button class="btn gold" data-act="import">Load starter questions</button><button class="btn" data-act="tab-questions">Write questions</button></div></div>`;
+      m.innerHTML = `<div class="panel stack" style="max-width:640px"><h1 style="font-size:28px">No questions yet</h1><p class="muted" style="margin:0">Load a question pack (like <b>starter-questions.json</b> from the zip, kept on your computer), then add your own.</p><div class="row"><button class="btn gold" data-act="import">Load question pack</button><button class="btn" data-act="tab-questions">Write questions</button></div></div>`;
       return bindRun();
     }
     const i = pos(), q = qAt(i), ph = S.game.phase, c = S.game.current;
@@ -235,6 +255,7 @@
       <div class="panel stack">
         <div class="row"><span class="phase ${ph}"><i></i>${PHASES[ph] || ph}</span><span class="muted small">Round ${q.round} · ${esc(q.round_name)} · Question ${n} of ${r.length}</span><span class="grow"></span><span class="timer" id="timer"></span></div>
         <div class="qtext">${esc(q.text)}</div>
+        ${q.type === 'hum' ? `<div class="row"><label for="hummer" style="margin:0">Who hums?</label><select id="hummer" style="max-width:260px;min-height:40px">${S.players.map((p) => `<option value="${p.id}" ${hummerFor(q) === p.id ? 'selected' : ''}>${esc(shown(p))}</option>`).join('')}</select><span class="small muted">Only their phone shows the song. They get ${Math.round(q.points / 2)} points if someone guesses it.</span></div>` : ''}
         ${opts}
         <div class="answer"><span class="tag">Only you see this</span>Answer: <b>${esc(q.type === 'choice' ? (q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '')) : (q.answer || '—'))}</b> · ${TYPES[q.type]} · ${q.points} pts${['choice', 'text'].includes(q.type) ? ' · ' + q.seconds + 's' : ''}</div>
         ${q.notes ? `<div class="small muted">Note: ${esc(q.notes)}</div>` : ''}
@@ -280,7 +301,8 @@
     }
     // buzzer
     const seen = new Set();
-    const order = S.buzzes.filter((b) => b.question_id === q.id).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
+    const hum = q.type === 'hum' && c.hummer;
+    const order = S.buzzes.filter((b) => b.question_id === q.id && b.player_id !== hum).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
     const t0 = order[0] ? new Date(order[0].created_at) : null;
     const wrong = new Set(c.wrong || []);
     const won = order.find((b) => qScore(q.id, b.player_id) > 0);
@@ -310,6 +332,8 @@
       if (a === 'wrong') return buzzWrong(b.dataset.p);
       if (acts[a]) return acts[a]();
     })));
+    const hs = $('#hummer');
+    if (hs) hs.onchange = () => safe(() => setHummer(q, hs.value));
     const j = $('#jump');
     if (j) j.onchange = () => safe(() => showRound(+j.value));
   }
@@ -379,7 +403,7 @@
   function renderQuestions() {
     if (!S.qf) S.qf = blankQ();
     $('#main').innerHTML = `<div class="cols"><div class="side panel stack" id="qform"></div><div class="main stack">
-      <div class="row"><h1 style="font-size:30px" class="grow" id="qcount"></h1><button class="btn small" id="q-import">Load starter questions</button><button class="btn small danger" id="q-clear">Delete all</button></div>
+      <div class="row"><h1 style="font-size:30px" class="grow" id="qcount"></h1><button class="btn small" id="q-import">Load question pack</button><button class="btn small danger" id="q-clear">Delete all</button></div>
       <div id="qlist"></div></div></div>`;
     $('#q-import').onclick = () => safe(importStarter);
     $('#q-clear').onclick = () => safe(async () => {
@@ -405,7 +429,7 @@
       <div class="row"><div class="grow" id="q-secwrap"><label for="q-sec">Seconds</label><input id="q-sec" type="number" min="5" max="300" value="${f.seconds}"></div><div class="grow"><label for="q-pts">Points</label><input id="q-pts" type="number" min="1" max="100" value="${f.points}"></div></div>
       <div><label for="q-notes">Note for you (optional)</label><input id="q-notes" type="text" value="${esc(f.notes || '')}" placeholder="e.g. accept Satsuma too"></div>
       <div class="row"><button class="btn gold grow" id="q-save">${f.id ? 'Save changes' : 'Add question'}</button>${f.id ? '<button class="btn" id="q-cancel">Cancel</button>' : ''}</div>`;
-    const help = { choice: 'Players tap A, B, C or D. Scored automatically.', text: 'Players type an answer. You mark each one.', buzzer: 'First to buzz answers out loud. You judge it.', loud: 'No phones. You award points by hand.' };
+    const help = { choice: 'Players tap A, B, C or D. Scored automatically.', text: 'Players type an answer. You mark each one.', buzzer: 'First to buzz answers out loud. You judge it.', loud: 'No phones. You award points by hand.', hum: 'One player sees the song on their phone and hums it. Everyone else buzzes in. The hummer gets half points when someone guesses.' };
     const sync = () => {
       const t = $('#q-type').value;
       $('#q-opts').classList.toggle('hidden', t !== 'choice');

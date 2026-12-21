@@ -44,7 +44,7 @@ You can add or edit players at any time, even mid-game.
 
 ## The starter questions
 
-The 40 starter questions are in `starter-questions.json`, which is **not** part of the website, so nobody can look up the answers online. Keep it on your computer and load it from **Questions > Load starter questions**. Once loaded, questions live in your Supabase database, where only you can read them.
+The 40 starter questions are in `starter-questions.json`, which is **not** part of the website, so nobody can look up the answers online. Keep it on your computer and load it from **Questions > Load question pack**. `music-rounds.json` adds a Christmas number ones round and a Hum it round the same way. Once loaded, questions live in your Supabase database, where only you can read them.
 
 ## Question types and scoring
 
@@ -54,6 +54,7 @@ The 40 starter questions are in `starter-questions.json`, which is **not** part 
 | Typed answer | Type an answer | You mark each one: full, half or nothing |
 | Buzzer | One big button; first buzz answers out loud | You press Correct or Wrong; Wrong passes to the next buzzer |
 | Out loud | Nothing to tap | You award points by hand |
+| Hum it | The chosen hummer sees the song; everyone else gets a buzzer | You judge the buzzer; the hummer gets half points when someone guesses |
 
 Any question can have a **picture** (shown big on the TV: use it for a family photo round) or a **sound clip** (played by the TV: use it for name-that-tune; there's a Replay button). Add these in **Questions**. Use your own clips; short MP3s work best.
 

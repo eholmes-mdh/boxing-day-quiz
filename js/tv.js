@@ -59,7 +59,7 @@
     if (g.phase === 'board' && was !== 'board') { const top = stage.querySelector('.sp'); if (top) confetti(stage, 50); }
     playClip(false);
     // Game-show buzzer on the TV when the first person buzzes in (and again if you clear buzzes)
-    const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id) : null;
+    const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id && b.player_id !== c.hummer) : null;
     if (firstB && S.lastBuzz !== undefined && S.lastBuzz !== firstB.id) buzzer(firstB.player_id);
     S.lastBuzz = firstB ? firstB.id : null;
     // Correct chime and wrong-answer sound when you judge a buzzer answer
@@ -233,12 +233,14 @@
       }).join('')}</div>`;
     } else if (c.type === 'buzzer') {
       const seen = new Set();
-      const order = S.buzzes.filter((b) => b.question_id === c.id).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
+      const order = S.buzzes.filter((b) => b.question_id === c.id && b.player_id !== c.hummer).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
       const wrong = new Set(c.wrong || []), got = scorers(c);
+      const hp = c.mode === 'hum' && S.players.find((p) => p.id === c.hummer);
       const first = order.find((b) => !wrong.has(b.player_id));
       const fp = first && S.players.find((p) => p.id === first.player_id);
       body = rev ? answerCard : fp ? `<div class="big-card row" style="gap:24px;animation:pop .35s ease-out;border-color:${got[fp.id] > 0 ? 'var(--green)' : 'rgba(255,255,255,.12)'}">${avatar(fp, 96)}<div class="grow"><div class="eyebrow" style="font-size:15px">${got[fp.id] > 0 ? 'CORRECT!' : 'BUZZED FIRST'}</div><div class="q" style="font-size:44px">${esc(shown(fp))}</div></div>
           <div class="ppl" style="gap:8px">${order.filter((b) => b !== first).map((b) => { const p = S.players.find((x) => x.id === b.player_id); return p ? `<div class="pp" style="opacity:${wrong.has(p.id) ? .3 : 1}">${avatar(p, 44)}</div>` : ''; }).join('')}</div></div>`
+        : hp ? `<div class="big-card row" style="gap:28px;animation:pop .35s ease-out">${avatar(hp, 110)}<div class="grow"><div class="eyebrow" style="font-size:15px">NOW HUMMING</div><div class="q" style="font-size:50px">${esc(shown(hp))}</div><div class="muted" style="font-size:20px;margin-top:4px">${g.phase === 'open' ? 'Know the song? Buzz in on your phone!' : 'Buzzers closed'}</div></div></div>`
         : `<div class="big-card" style="text-align:center"><div class="q" style="font-size:40px;color:var(--gold)">${g.phase === 'open' ? 'Buzz in on your phone!' : 'Buzzers closed'}</div><div class="muted" style="font-size:20px;margin-top:6px">First to buzz answers out loud</div></div>`;
     } else if (c.type === 'loud') {
       body = rev ? answerCard : `<div class="big-card" style="text-align:center"><div class="q" style="font-size:40px;color:var(--gold)">Shout it out!</div><div class="muted" style="font-size:20px;margin-top:6px">Answer out loud. The quizmaster’s word is final.</div></div>`;

@@ -136,10 +136,17 @@
       return top + `<div><label for="ta">${sent ? 'Change your answer' : 'Your answer'}</label><textarea id="ta" rows="2" maxlength="140" placeholder="Type here">${esc(S.draft[c.id] != null ? S.draft[c.id] : sent || '')}</textarea></div>
         <button class="btn gold" id="send" style="min-height:54px;font-size:18px">${sent ? 'Update answer' : 'Send answer'}</button>${sent ? `<p class="center muted" style="margin:0">Sent: “${esc(sent)}”</p>` : ''}`;
     }
+    if (c.type === 'buzzer' && c.mode === 'hum' && c.hummer === S.me) {
+      if (rev) return top + (mine > 0 ? `<div class="result good"><div class="big" style="font-size:30px">Great humming! +${mine}</div><p style="margin:8px 0 0;color:var(--soft)">Someone guessed <b style="color:var(--ink)">${esc(c.secret || '')}</b></p></div>` : `<div class="result bad"><div class="big" style="font-size:28px">Nobody got it!</div><p style="margin:8px 0 0;color:var(--soft)">It was <b style="color:var(--ink)">${esc(c.secret || '')}</b></p></div>`);
+      return `<div class="muted" style="font-size:14px;font-weight:600">Round ${c.round} · Question ${c.n} of ${c.of}</div>
+        <div class="result good" style="text-align:center"><div class="eyebrow" style="font-size:15px">YOU’RE HUMMING · KEEP IT SECRET</div>
+        <div class="big" style="font-size:34px;margin:12px 0">${esc(c.secret || '')}</div>
+        <p style="margin:0;color:var(--soft)">Hum it out loud: no words! Everyone else buzzes in. You get ${Math.round((c.points || 10) / 2)} points if someone guesses it.</p></div>`;
+    }
     if (c.type === 'buzzer') {
       if (rev) return top + resultCard;
       const seen = new Set();
-      const order = S.buzzes.filter((b) => b.question_id === c.id).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
+      const order = S.buzzes.filter((b) => b.question_id === c.id && b.player_id !== c.hummer).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
       const at = order.findIndex((b) => b.player_id === S.me);
       const wrong = (c.wrong || []).includes(S.me);
       const msg = mine > 0 ? `Correct! +${mine}` : wrong ? 'Not quite. Over to the next buzzer.' : at === 0 ? 'You’re first! Say your answer out loud.' : at > 0 ? `You buzzed ${ordinal(at + 1)}.` : open ? 'First to buzz gets to answer.' : 'Buzzers are closed.';
