@@ -29,6 +29,7 @@
     go.classList.remove('hidden');
     go.querySelector('button').onclick = () => {
       go.classList.add('hidden');
+      try { S.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
       clip.play().catch(() => {}); clip.pause();
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
       playClip(true);
@@ -57,7 +58,30 @@
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
     if (g.phase === 'board' && was !== 'board') { const top = stage.querySelector('.sp'); if (top) confetti(stage, 50); }
     playClip(false);
+    // Game-show buzzer on the TV when the first person buzzes in (and again if you clear buzzes)
+    const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id) : null;
+    if (firstB && S.lastBuzz !== undefined && S.lastBuzz !== firstB.id) buzzer();
+    S.lastBuzz = firstB ? firstB.id : null;
     tick();
+  }
+
+  function buzzer() {
+    window.__bdqBuzzes = (window.__bdqBuzzes || 0) + 1;
+    const ctx = S.ctx;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2200;
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(0.32, t + 0.015);
+    out.gain.setValueAtTime(0.32, t + 0.55);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    lp.connect(out); out.connect(ctx.destination);
+    [[110, 'sawtooth'], [164, 'square'], [220, 'sawtooth']].forEach(([f, type]) => {
+      const o = ctx.createOscillator();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      o.connect(lp); o.start(t); o.stop(t + 0.82);
+    });
   }
 
   function playClip(force) {
