@@ -35,11 +35,22 @@
       S.game = g;
       history.replaceState(null, '', '?code=' + encodeURIComponent(g.code));
       S.me = read('bdq-me-' + g.id);
-      DB.subscribe(g.id, ['games', 'players', 'scores', 'buzzes'], debounce(load, 80));
+      if (S.stop) S.stop();
+      S.stop = DB.subscribe(g.id, ['games', 'players', 'scores', 'buzzes'], debounce(load, 80));
     } catch (e) { clearTimeout(slow); askCode(e.message); }
   }
 
+  function leave() {
+    if (S.game) store('bdq-me-' + S.game.id);
+    try { if (S.stop) S.stop(); } catch (e) {}
+    S.stop = null;
+    Object.assign(S, { game: null, players: [], scores: [], buzzes: [], me: null, picked: null, key: '', view: null, firstSetup: false });
+    history.replaceState(null, '', location.pathname);
+    askCode(); window.scrollTo({ top: 0 });
+  }
+
   async function load() {
+    if (!S.game) return;
     const id = S.game.id;
     const [g, players, scores, buzzes] = await Promise.all([DB.select('games', { id }), DB.select('players', { game_id: id }, { col: 'created_at' }), DB.select('scores', { game_id: id }), DB.select('buzzes', { game_id: id }, { col: 'created_at' })]);
     if (!g[0]) return askCode('That quiz has ended.');
@@ -78,9 +89,12 @@
     app.innerHTML = `${deco}<div class="row" style="font-weight:600;color:var(--soft)">${UI.HOLLY} ${esc(S.game.title)}</div><h1>Who’s playing on this phone?</h1>
       ${S.players.length ? `<div class="who">${S.players.map((p) => `<button data-id="${p.id}" aria-pressed="${sel === p.id}">${avatar(p, 48)}<span class="grow"><span style="display:block;font-weight:700;font-size:17px">${esc(shown(p))}</span><span class="muted small" style="font-size:14px">${p.nickname ? esc(p.name) : ''}</span></span></button>`).join('')}</div>
       <button class="btn gold" id="go" style="min-height:58px;font-size:18px;margin-top:auto" ${sel ? '' : 'disabled'}>${sel ? 'Join as ' + esc(shown(S.players.find((p) => p.id === sel))) : 'Pick your name'}</button>`
-        : '<div class="wait"><p class="big">No players yet</p><p class="muted">Ask the quizmaster to add you. This page updates by itself.</p></div>'}`;
+        : '<div class="wait"><p class="big">No players yet</p><p class="muted">Ask the quizmaster to add you. This page updates by itself.</p></div>'}
+      <button class="btn small" id="leave" style="align-self:center;background:none;border:0;color:var(--soft);text-decoration:underline">Wrong quiz? Enter a different code</button>`;
     app.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => { S.picked = b.dataset.id; pick(); }));
     const go = document.getElementById('go');
+    const lv = document.getElementById('leave');
+    if (lv) lv.onclick = leave;
     if (go) go.onclick = () => { S.me = S.picked; store('bdq-me-' + S.game.id, S.me); const p = meP(); if (p && !p.sound) { S.view = 'settings'; S.firstSetup = true; } S.key = ''; SOUNDS.ctx(); render(); };
   }
 
@@ -104,7 +118,10 @@
         const owner = S.players.find((x) => x.sound === s.id), mine = owner && owner.id === S.me, taken = owner && !mine;
         return `<button data-sound="${s.id}" aria-pressed="${!!mine}" ${taken ? 'disabled style="opacity:.45"' : ''}><span class="grow"><span style="display:block;font-weight:700;font-size:17px">${esc(s.name)}</span><span class="muted" style="font-size:14px">${mine ? 'Yours · tap to hear it again' : taken ? 'Taken by ' + esc(shown(owner)) : 'Tap to hear and choose'}</span></span>${taken ? avatar(owner, 36) : mine ? '<span style="color:var(--gold);font-weight:700">✓</span>' : '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>'}</button>`;
       }).join('')}</div>
-      <button class="btn gold" id="done" style="min-height:56px;font-size:18px">${first ? 'Skip for now' : 'Done'}</button>`;
+      <button class="btn gold" id="done" style="min-height:56px;font-size:18px">${first ? 'Skip for now' : 'Done'}</button>
+      <div class="panel stack" style="display:flex;flex-direction:column;gap:10px"><div class="muted" style="font-size:13px;font-weight:600">NOT YOU, OR STARTING AGAIN?</div>
+        <button class="btn" id="swap">Switch player</button><button class="btn" id="leave">Sign out and enter a new code</button>
+        <div class="muted" style="font-size:13px">Your points stay with your player. You can pick them again any time.</div></div>`;
   }
 
   function roundView(g, c) {
@@ -209,7 +226,9 @@
       catch (e) { toast(e.message); }
     }));
     const sw = document.getElementById('swap');
-    if (sw) sw.onclick = () => { S.me = null; S.picked = null; store('bdq-me-' + S.game.id); render(true); };
+    if (sw) sw.onclick = () => { S.me = null; S.picked = null; S.view = null; S.firstSetup = false; store('bdq-me-' + S.game.id); render(true); window.scrollTo({ top: 0 }); };
+    const lv = document.getElementById('leave');
+    if (lv) lv.onclick = leave;
     app.querySelectorAll('[data-choice]').forEach((b) => (b.onclick = () => send({ choice: b.dataset.choice }, b.dataset.choice)));
     const sendBtn = document.getElementById('send');
     if (sendBtn) sendBtn.onclick = () => { const t = document.getElementById('ta').value.trim(); if (!t) return toast('Type an answer first'); send({ text: t }, t); };
