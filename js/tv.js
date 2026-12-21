@@ -55,7 +55,7 @@
     S.key = key;
     const was = S.phase, wasQ = S.qid;
     S.phase = g.phase; S.qid = c.id;
-    const screen = { lobby, round, open: question, locked: question, reveal: question, board, stats: statsScreen, end }[g.phase] || lobby;
+    const screen = { lobby, players: lineup, round, open: question, locked: question, reveal: question, board, stats: statsScreen, end }[g.phase] || lobby;
     view.innerHTML = screen(g, c);
     if (g.phase === 'reveal' && (was !== 'reveal' || wasQ !== c.id)) confetti(stage, 90);
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
@@ -334,6 +334,39 @@
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">${fact('TOUGHEST QUESTION', st.toughest, '#FF5A6E')}${factEasy(st.easiest)}</div>
         </div>
       </div>`;
+  }
+
+  // Meet the players: a scattered collage of Polaroid snapshots
+  function lineup(g) {
+    const ps = S.players;
+    if (!ps.length) return lobby(g);
+    const n = ps.length;
+    // pick the column count that gives the biggest snapshots
+    const areaW = 1170, areaH = 432, gx = 28, gy = 30, top = 218;
+    let best = null;
+    for (let c = 1; c <= n; c++) {
+      const r = Math.ceil(n / c);
+      const w = Math.min(250, (areaW - gx * (c - 1)) / c, (areaH - gy * (r - 1)) / r - 58);
+      if (!best || w > best.w) best = { c, r, w };
+    }
+    const cols = best.c, rows = best.r, cw = best.w;
+    const ph = cw - 20, ch = cw + 58;
+    const totalW = cols * cw + (cols - 1) * gx, totalH = rows * ch + (rows - 1) * gy;
+    const x0 = (1280 - totalW) / 2, y0 = top + (areaH - totalH) / 2;
+    const snaps = ps.map((p, i) => {
+      const r = i % rows, k = i % cols, row = Math.floor(i / cols), col = i % cols;
+      const inRow = row === rows - 1 ? n - cols * (rows - 1) : cols;
+      const rowX = x0 + (cols - inRow) * (cw + gx) / 2;
+      const tilt = [-5, 3, -2, 6, -4, 2, -6, 4][(i * 3 + row) % 8];
+      const jx = [6, -8, 4, -5, 9, -3][i % 6], jy = [-6, 8, -3, 5, -9, 4][i % 6];
+      return `<div class="snap" style="--r:${tilt}deg;left:${(rowX + col * (cw + gx) + jx).toFixed(0)}px;top:${(y0 + row * (ch + gy) + jy).toFixed(0)}px;width:${cw.toFixed(0)}px;transform:rotate(${tilt}deg);animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><span class="tape"></span><span class="ph">${avatar(p, Math.round(ph))}</span><div class="cap" style="font-size:${Math.max(14, Math.round(cw * 0.12 * Math.min(1, 11 / Math.max(1, shown(p).length))))}px">${esc(shown(p))}</div><div class="rn">${p.nickname ? esc(p.name) : '&nbsp;'}</div></div>`;
+    }).join('');
+    const title = 'Meet the players';
+    return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(1280, 60)}
+      <div class="scr" style="align-items:center;padding-top:62px">
+        <h1 class="toon" style="font-size:84px;transform:rotate(-2deg)"><span class="bk" aria-hidden="true">${esc(title)}</span><span class="fr">${esc(title)}</span></h1>
+        <div style="font:600 20px Inter,sans-serif;color:var(--soft);margin-top:8px">${n} ${n === 1 ? 'player' : 'players'} · let’s get quizzing!</div>
+      </div>${snaps}`;
   }
 
   function board(g, c) {

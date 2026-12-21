@@ -67,7 +67,7 @@
     S.key = key;
     const p = meP();
     const head = `${deco}<div class="me">${avatar(p, 40)}<div class="grow" style="font-weight:700">${esc(shown(p))}</div><div class="pts">${myScore()} pts</div><button class="btn small icon" id="gear" aria-label="Player settings" style="margin-left:4px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>`;
-    const v = picking ? settingsView : { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, stats: statsView, end: endView }[g.phase] || waiting;
+    const v = picking ? settingsView : { lobby: waiting, players: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, stats: statsView, end: endView }[g.phase] || waiting;
     app.innerHTML = head + v(g, c);
     bind(g, c);
     timer();

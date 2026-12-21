@@ -6,7 +6,7 @@
   const S = { tab: 'run', games: [], game: null, players: [], questions: [], scores: [], answers: [], buzzes: [], pf: null, qf: null, unsub: null, lockSent: null };
   const CODES = ['HOLLY', 'ROBIN', 'TINSEL', 'FROST', 'CAROL', 'BAUBLE', 'SPROUT', 'CRACKER', 'JINGLE', 'COCOA', 'SLEIGH', 'STAR'];
   const TYPES = { choice: 'Multiple choice', text: 'Typed answer', buzzer: 'Buzzer', loud: 'Out loud', hum: 'Hum it' };
-  const PHASES = { stats: 'Stats on TV', lobby: 'Splash screen', round: 'Round title', open: 'Question open', locked: 'Answers locked', reveal: 'Answer revealed', board: 'Leaderboard', end: 'Final results' };
+  const PHASES = { players: 'Players line-up', stats: 'Stats on TV', lobby: 'Splash screen', round: 'Round title', open: 'Question open', locked: 'Answers locked', reveal: 'Answer revealed', board: 'Leaderboard', end: 'Final results' };
 
   function toast(msg) {
     document.querySelectorAll('.toast').forEach((x) => x.remove());
@@ -197,6 +197,7 @@
     renderRun();
   }
   async function board() { await setGame({ phase: 'board' }); renderRun(); }
+  async function lineup() { await setGame({ phase: 'players' }); renderRun(); }
   async function stats() { await setGame({ phase: 'stats', current: Object.assign({}, S.game.current || {}, { stats: computeStats() }) }); renderRun(); }
 
   // Everything the TV and phones need for the stats screen, worked out here (they can't read answers)
@@ -284,7 +285,8 @@
     const nextNew = !last && qAt(i + 1).round !== q.round;
     const nextBtn = last ? `<button class="btn gold" data-act="finish">Final results</button>` : `<button class="btn gold" data-act="next">${nextNew ? 'Next round' : 'Next question'}</button>`;
     const b = {
-      lobby: `<button class="btn gold" data-act="round">Start the quiz</button>`,
+      lobby: `<button class="btn gold" data-act="round">Start the quiz</button><button class="btn" data-act="lineup">Show the players</button>`,
+      players: `<button class="btn gold" data-act="round">Start the quiz</button><button class="btn" data-act="splash">Back to splash</button>`,
       round: `<button class="btn gold" data-act="open">Open question ${S.game.current && S.game.current.round === q.round ? inRound(q).findIndex((x) => x.id === q.id) + 1 : ''}</button>`,
       open: `<button class="btn gold" data-act="lock">${['buzzer', 'loud', 'hum'].includes(q.type) ? 'Close question' : 'Lock answers now'}</button>${q.media_type === 'audio' ? '<button class="btn" data-act="replay">Replay clip on TV</button>' : ''}`,
       locked: `<button class="btn gold" data-act="reveal">Reveal answer</button><button class="btn" data-act="restart">Restart question</button>`,
@@ -323,7 +325,7 @@
           <select id="jump" style="max-width:340px;min-height:36px">${S.questions.map((x, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>R${x.round}.${inRound(x).findIndex((y) => y.id === x.id) + 1} ${esc(x.text.slice(0, 60))}</option>`).join('')}</select>
           <button class="btn small" data-act="skip" ${i >= S.questions.length - 1 ? 'disabled' : ''}>Skip ahead</button>
           <span class="grow"></span>
-          <button class="btn small" data-act="splash">Show splash</button><button class="btn small" data-act="board">Show leaderboard</button><button class="btn small" data-act="stats">Show stats</button></div>
+          <button class="btn small" data-act="splash">Show splash</button><button class="btn small" data-act="lineup">Show players</button><button class="btn small" data-act="board">Show leaderboard</button><button class="btn small" data-act="stats">Show stats</button></div>
       </div>
       <div class="panel stack" id="live">${showing ? live(q) : '<p class="muted" style="margin:0">Answers appear here once you open the question.</p>'}</div>
     </div>
@@ -378,7 +380,7 @@
     const q = qAt(pos());
     const acts = {
       import: () => importStarter(), 'tab-questions': () => { S.tab = 'questions'; renderShell(); },
-      round: () => showRound(pos()), open: () => openQ(pos()), lock, reveal, next, board, stats, finish, splash, replay, restart: restartQ,
+      round: () => showRound(pos()), open: () => openQ(pos()), lock, reveal, next, board, stats, lineup, finish, splash, replay, restart: restartQ,
       prev: () => showRound(Math.max(0, pos() - 1)), skip: () => showRound(Math.min(S.questions.length - 1, pos() + 1)),
       undo, clearbuzz: clearBuzz
     };
