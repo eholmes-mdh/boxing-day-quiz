@@ -149,8 +149,8 @@ grant select, insert, update, delete on games, players, questions, answers, buzz
 
 create unique index if not exists players_sound_unique on players(game_id, sound) where sound is not null;
 
--- Phones may change ONLY the sound column of a player, nothing else
-grant update (sound) on players to anon;
+-- Phones may change only their nickname, icon and buzzer sound
+grant update (sound, nickname, avatar) on players to anon;
 drop policy if exists players_pick_sound on players;
 create policy players_pick_sound on players for update to anon using (true) with check (true);
 

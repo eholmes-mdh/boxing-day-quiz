@@ -55,16 +55,18 @@
     const g = S.game, c = g.current || {};
     if (!S.me) return pick();
     const mineBuzz = S.buzzes.filter((b) => b.question_id === c.id).map((b) => b.player_id).join();
-    const picking = S.view === 'sounds' && ['lobby', 'round', 'board'].includes(g.phase);
-    const key = JSON.stringify([g.phase, c.id, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP(), picking, picking ? S.players.map((x) => [x.id, x.sound, x.name, x.nickname]) : 0]);
+    const picking = S.view === 'settings' && ['lobby', 'round', 'board', 'end'].includes(g.phase);
+    const key = JSON.stringify([g.phase, c.id, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP(), picking, picking ? S.players.map((x) => [x.id, x.sound, x.name, x.nickname, x.avatar, x.photo_url]) : 0]);
+    const nk = document.getElementById('nick');
+    if (nk) S.nickDraft = nk.value;
     if (key === S.key && !force) return;
     // keep a half-typed answer through refreshes
     const ta = document.getElementById('ta');
     if (ta) S.draft[c.id] = ta.value;
     S.key = key;
     const p = meP();
-    const head = `${deco}<div class="me">${avatar(p, 40)}<div class="grow" style="font-weight:700">${esc(shown(p))}</div><div class="pts">${myScore()} pts</div></div>`;
-    const v = picking ? soundsView : { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, end: endView }[g.phase] || waiting;
+    const head = `${deco}<div class="me">${avatar(p, 40)}<div class="grow" style="font-weight:700">${esc(shown(p))}</div><div class="pts">${myScore()} pts</div><button class="btn small icon" id="gear" aria-label="Player settings" style="margin-left:4px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>`;
+    const v = picking ? settingsView : { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, end: endView }[g.phase] || waiting;
     app.innerHTML = head + v(g, c);
     bind(g, c);
     timer();
@@ -78,23 +80,30 @@
         : '<div class="wait"><p class="big">No players yet</p><p class="muted">Ask the quizmaster to add you. This page updates by itself.</p></div>'}`;
     app.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => { S.picked = b.dataset.id; pick(); }));
     const go = document.getElementById('go');
-    if (go) go.onclick = () => { S.me = S.picked; store('bdq-me-' + S.game.id, S.me); const p = meP(); if (p && !p.sound) S.view = 'sounds'; S.key = ''; SOUNDS.ctx(); render(); };
+    if (go) go.onclick = () => { S.me = S.picked; store('bdq-me-' + S.game.id, S.me); const p = meP(); if (p && !p.sound) { S.view = 'settings'; S.firstSetup = true; } S.key = ''; SOUNDS.ctx(); render(); };
   }
 
   function waiting(g) {
     const p = meP();
     return `<div class="wait"><div class="big">You’re in!</div><p class="muted" style="margin:0;font-size:17px">Watch the TV. Questions will appear here.</p>
-      <div class="panel" style="padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;width:100%"><div class="grow"><div class="muted" style="font-size:13px;font-weight:600">YOUR BUZZER SOUND</div><div style="font-weight:700">${esc(p && p.sound ? SOUNDS.name(p.sound) : 'Not chosen yet')}</div></div><button class="btn small gold" id="choose">${p && p.sound ? 'Change' : 'Choose'}</button></div>
+      <div class="panel" style="padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;width:100%"><div class="grow"><div class="muted" style="font-size:13px;font-weight:600">YOUR BUZZER SOUND</div><div style="font-weight:700">${esc(p && p.sound ? SOUNDS.name(p.sound) : 'Not chosen yet')}</div></div><button class="btn small gold" id="choose">Settings</button></div>
       <button class="btn small" id="swap">Not ${esc(shown(p))}? Switch player</button></div>`;
   }
-  function soundsView() {
-    const p = meP();
-    return `<h1>Pick your buzzer sound</h1><p class="muted" style="margin:-6px 0 0">Tap one to hear it and make it yours. It plays on the TV when you buzz first. Each sound can only belong to one player.</p>
+  function settingsView() {
+    const p = meP(), first = !p.sound && S.firstSetup;
+    const nick = S.nickDraft != null ? S.nickDraft : p.nickname || '';
+    return `<h1>${first ? 'Set up your player' : 'Player settings'}</h1>
+      <div class="panel stack" style="display:flex;flex-direction:column;gap:12px">
+        <div><label for="nick">Nickname</label><div class="row" style="flex-wrap:nowrap"><input id="nick" type="text" maxlength="24" value="${esc(nick)}" placeholder="${esc(p.name)}" class="grow"><button class="btn small" id="save-nick">Save</button></div>
+        <div class="muted" style="font-size:13px;margin-top:6px">Shown on the TV. Your real name (${esc(p.name)}) is set by the quizmaster.</div></div>
+        <div><label>Icon</label>${p.photo_url ? '<div class="muted" style="font-size:14px">The quizmaster has given you a photo, so that shows instead of an icon.</div>' : `<div class="pick">${UI.ICON_NAMES.map((n) => `<button data-icon="${n}" aria-label="${n}" aria-pressed="${p.avatar === n}">${UI.iconTile(n, 44)}</button>`).join('')}</div>`}</div>
+      </div>
+      <h2 style="font-size:20px;margin-top:4px">Buzzer sound</h2><p class="muted" style="margin:-8px 0 0">Tap one to hear it and make it yours. It plays on the TV when you buzz first. Each sound can only belong to one player.</p>
       <div class="who">${SOUNDS.list.map((s) => {
         const owner = S.players.find((x) => x.sound === s.id), mine = owner && owner.id === S.me, taken = owner && !mine;
         return `<button data-sound="${s.id}" aria-pressed="${!!mine}" ${taken ? 'disabled style="opacity:.45"' : ''}><span class="grow"><span style="display:block;font-weight:700;font-size:17px">${esc(s.name)}</span><span class="muted" style="font-size:14px">${mine ? 'Yours · tap to hear it again' : taken ? 'Taken by ' + esc(shown(owner)) : 'Tap to hear and choose'}</span></span>${taken ? avatar(owner, 36) : mine ? '<span style="color:var(--gold);font-weight:700">✓</span>' : '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>'}</button>`;
       }).join('')}</div>
-      <button class="btn gold" id="done" style="min-height:56px;font-size:18px">${p && p.sound ? 'Done' : 'Skip for now'}</button>`;
+      <button class="btn gold" id="done" style="min-height:56px;font-size:18px">${first ? 'Skip for now' : 'Done'}</button>`;
   }
 
   function roundView(g, c) {
@@ -153,9 +162,21 @@
 
   function bind(g, c) {
     const ch = document.getElementById('choose');
-    if (ch) ch.onclick = () => { SOUNDS.ctx(); S.view = 'sounds'; render(true); };
+    const openSettings = () => { SOUNDS.ctx(); S.view = 'settings'; S.nickDraft = null; render(true); window.scrollTo({ top: 0 }); };
+    if (ch) ch.onclick = openSettings;
+    const gear = document.getElementById('gear');
+    if (gear) gear.onclick = () => { if (['open', 'locked', 'reveal'].includes(S.game.phase)) return toast('You can change settings between questions'); openSettings(); };
+    const sn = document.getElementById('save-nick');
+    if (sn) sn.onclick = async () => {
+      const v = document.getElementById('nick').value.trim().slice(0, 24);
+      try { await DB.update('players', { id: S.me }, { nickname: v || null }); S.nickDraft = null; toast(v ? 'Nickname saved' : 'Nickname removed'); }
+      catch (e) { toast(e.message); }
+    };
+    app.querySelectorAll('[data-icon]').forEach((b) => (b.onclick = async () => {
+      try { await DB.update('players', { id: S.me }, { avatar: b.dataset.icon }); } catch (e) { toast(e.message); }
+    }));
     const dn = document.getElementById('done');
-    if (dn) dn.onclick = () => { S.view = null; render(true); window.scrollTo({ top: 0 }); };
+    if (dn) dn.onclick = () => { S.view = null; S.firstSetup = false; S.nickDraft = null; render(true); window.scrollTo({ top: 0 }); };
     app.querySelectorAll('[data-sound]').forEach((b) => (b.onclick = async () => {
       const id = b.dataset.sound;
       SOUNDS.play(id);

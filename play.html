@@ -7,7 +7,7 @@
 <title>Play · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=7">
 <style>
 html,body{height:100%}
 body{background:radial-gradient(420px 320px at 50% 0%,#1B5E3C 0%,var(--bg) 75%) fixed var(--bg)}
@@ -32,16 +32,21 @@ h1{font-size:28px;line-height:1.2}
 .result.good{background:linear-gradient(160deg,rgba(52,211,153,.25),rgba(52,211,153,.06));border:1px solid rgba(52,211,153,.5)}
 .result.bad{background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .center{text-align:center}
+.pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pick button{padding:3px;border:2px solid transparent;border-radius:34%;background:none;aspect-ratio:1}
+.pick button[aria-pressed=true]{border-color:var(--gold)}
+.pick .av{width:100% !important;height:100% !important}
+.me .btn.icon{width:40px;min-height:40px;border-color:transparent;background:rgba(255,255,255,.06)}
 .wait{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 </style>
 </head>
 <body>
 <div id="app"><p>Loading…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=6"></script>
-<script src="js/db.js?v=6"></script>
-<script src="js/ui.js?v=6"></script>
-<script src="js/sounds.js?v=6"></script>
-<script src="js/play.js?v=6"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/db.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
+<script src="js/sounds.js?v=7"></script>
+<script src="js/play.js?v=7"></script>
 </body>
 </html>
