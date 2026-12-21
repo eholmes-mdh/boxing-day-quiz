@@ -32,20 +32,43 @@
 
   const HOLLY = '<svg class="holly" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7" cy="9" rx="6.2" ry="3.1" transform="rotate(-28 7 9)" fill="#2FA36B"/><ellipse cx="17" cy="9" rx="6.2" ry="3.1" transform="rotate(28 17 9)" fill="#1E8A55"/><circle cx="12" cy="11" r="2.7" fill="#E0314B"/><circle cx="9.4" cy="14.6" r="2.7" fill="#E0314B"/><circle cx="14.6" cy="14.6" r="2.7" fill="#C81E3A"/></svg>';
 
+  // Pine garland with twinkling lights. Drawn the same way every time (seeded), so re-renders don't jump.
   function garland(W, seg, s) {
     const cols = ['#FF4D5E', '#F6C453', '#34D399', '#9BD8FF'];
+    const sag = 36 * s, Hh = Math.round(64 * s);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const yAt = (x) => { const u = (x % seg) / seg; return 3 + 2 * sag * u * (1 - u) * 1; };
     let wire = 'M0 3';
-    for (let x = 0; x < W; x += seg) wire += ` Q${x + seg / 2} ${3 + 36 * s} ${x + seg} 3`;
-    let out = `<svg class="garland" viewBox="0 0 ${W} ${Math.round(44 * s)}" aria-hidden="true"><path d="${wire}" fill="none" stroke="#1E3A2C" stroke-width="${2 * s}"/>`;
+    for (let x = 0; x < W; x += seg) wire += ` Q${x + seg / 2} ${3 + 2 * sag} ${x + seg} 3`;
+    const greens = ['#0F3D26', '#145232', '#1B6B40', '#0B2E1C', '#22804D', '#2E9A5C'];
+    let needles = '';
+    for (let x = -4; x < W + 4; x += 4.5 * s) {
+      const y = yAt(Math.max(0, x)) * 0.5 + 2 * s;
+      for (let k = 0; k < 8; k++) {
+        const a = (rnd() * 1.6 + 0.2) * Math.PI, len = (11 + rnd() * 13) * s;
+        const x2 = x + Math.cos(a) * len * 0.8, y2 = y + Math.abs(Math.sin(a)) * len + (rnd() * 6 - 2) * s;
+        needles += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${greens[(rnd() * greens.length) | 0]}" stroke-width="${(1.3 + rnd()) * s}"/>`;
+      }
+    }
+    let out = `<svg class="garland" viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><g stroke-linecap="round" fill="none">${needles}</g><path d="${wire}" fill="none" stroke="#1E3A2C" stroke-width="${2 * s}"/>`;
     let n = 0;
     for (let x0 = 0; x0 < W; x0 += seg) {
       for (let k = 0; k < 4; k++) {
-        const u = (k + 0.5) / 4, x = x0 + u * seg, y = 3 + 72 * s * u * (1 - u), c = cols[n % 4], d = -(n % 5) * 0.6;
+        const u = (k + 0.5) / 4, x = x0 + u * seg, y = 3 + 2 * sag * u * (1 - u), c = cols[n % 4], d = -(n % 5) * 0.6;
         out += `<g class="tw" style="animation-delay:${d}s"><circle cx="${x}" cy="${y + 8 * s}" r="${11 * s}" fill="${c}" opacity=".22"/><rect x="${x - 2.5 * s}" y="${y}" width="${5 * s}" height="${4 * s}" rx="1" fill="#55606E"/><ellipse cx="${x}" cy="${y + 9 * s}" rx="${4.6 * s}" ry="${6.4 * s}" fill="${c}"/></g>`;
         n++;
       }
     }
     return out + '</svg>';
+  }
+
+  // A soft snow drift along the bottom of a screen
+  function drift(W, H) {
+    let d = `M0 ${H}L0 ${H * 0.55}`;
+    for (let x = 0; x <= W; x += W / 8) d += ` Q${x + W / 16} ${H * (0.15 + ((x / W * 7) % 1) * 0.3)} ${x + W / 8} ${H * (0.45 + ((x / W * 3) % 1) * 0.25)}`;
+    d += ` L${W} ${H}Z`;
+    return `<svg class="drift" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;width:100%;height:${H}px;z-index:-1;pointer-events:none"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F8FF" stop-opacity=".95"/><stop offset="1" stop-color="#C9D8F0" stop-opacity=".75"/></linearGradient></defs><path d="${d}" fill="url(#dg)"/></svg>`;
   }
 
   function confetti(host, count) {
@@ -142,5 +165,5 @@
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
   const SPIN_MS = 5200;
-  window.UI = { SPIN_MS, esc, ICONS, ICON_NAMES, iconTile, avatar, shown, HOLLY, garland, confetti, totals, ranked, ordinal, awards, qs, joinUrl, tvUrl, gameByCode, shrinkImage, debounce };
+  window.UI = { SPIN_MS, drift, esc, ICONS, ICON_NAMES, iconTile, avatar, shown, HOLLY, garland, confetti, totals, ranked, ordinal, awards, qs, joinUrl, tvUrl, gameByCode, shrinkImage, debounce };
 })();

@@ -5,7 +5,10 @@
   const clip = document.getElementById('clip');
   const S = { game: null, players: [], scores: [], buzzes: [], key: '', phase: null, qid: null, play: 0 };
   const STAR = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.2 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="#F6C453"/></svg>';
-  const SNOW = '<div class="snow" aria-hidden="true"></div>';
+  const SNOW = '';
+  const view = document.createElement('div');
+  stage.innerHTML = ''; stage.appendChild(view);
+  SNOWFX.start(stage, { width: 1280, height: 720, area: 5200 });
   const LIGHTS = garland(1280, 160, 1);
 
   function fit() {
@@ -14,7 +17,7 @@
   }
   addEventListener('resize', fit); fit();
 
-  function msg(t) { stage.innerHTML = `${SNOW}${LIGHTS}<div class="scr" style="align-items:center;justify-content:center;text-align:center">${t}</div>`; }
+  function msg(t) { view.innerHTML = `${SNOW}${LIGHTS}<div class="scr" style="align-items:center;justify-content:center;text-align:center">${t}</div>`; }
 
   async function boot() {
     let code = qs('code');
@@ -52,8 +55,8 @@
     S.key = key;
     const was = S.phase, wasQ = S.qid;
     S.phase = g.phase; S.qid = c.id;
-    const view = { lobby, round, open: question, locked: question, reveal: question, board, end }[g.phase] || lobby;
-    stage.innerHTML = view(g, c);
+    const screen = { lobby, round, open: question, locked: question, reveal: question, board, end }[g.phase] || lobby;
+    view.innerHTML = screen(g, c);
     if (g.phase === 'reveal' && (was !== 'reveal' || wasQ !== c.id)) confetti(stage, 90);
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
     if (g.phase === 'board' && was !== 'board') { const top = stage.querySelector('.sp'); if (top) confetti(stage, 50); }
@@ -204,7 +207,7 @@
     const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const showHost = (g.settings || {}).host_photo !== false;
     return `${glow('radial-gradient(760px 620px at 78% 55%,#2A0D18 0%,transparent 70%),radial-gradient(900px 600px at 10% 10%,#1B5E3C 0%,#090C17 70%)')}${showHost ? hostArt() : baubles()}
-      <div class="scr" style="padding:92px 64px 52px">
+      ${UI.drift(1280, 70)}<div class="scr" style="padding:92px 64px 52px">
         <div style="max-width:${showHost ? 620 : 700}px;display:flex;flex-direction:column;gap:18px">
           <div class="row" style="font-size:18px;font-weight:600;color:var(--gold);gap:10px">${HOLLY}${esc(date)}</div>
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
@@ -225,7 +228,7 @@
 
   function round(g, c) {
     return `${glow('radial-gradient(900px 640px at 30% 50%,#4A1222 0%,#090C17 72%)')}${baubles(-40)}
-      <div class="scr" style="justify-content:center;padding-left:96px">
+      ${UI.drift(1280, 90)}<div class="scr" style="justify-content:center;padding-left:96px">
         <div class="logo" style="position:absolute;top:58px;left:56px">${HOLLY}${esc(g.title)}</div>
         <div style="font-size:24px;font-weight:700;color:var(--gold);letter-spacing:.06em">ROUND ${c.round}</div>
         <h1 class="q" style="font-size:96px;font-weight:800;line-height:1;max-width:760px;animation:pop .5s ease-out">${esc(c.round_name)}</h1>
@@ -330,7 +333,7 @@
     const pl = (id) => S.players.find((p) => p.id === id);
     const card = (k, t) => aw[k] && pl(aw[k].id) ? `<div class="row" style="gap:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.06)">${avatar(pl(aw[k].id), 44)}<div><div class="eyebrow">${t}</div><div style="font-weight:700">${esc(shown(pl(aw[k].id)))}</div></div></div>` : '';
     return `${glow('radial-gradient(900px 600px at 50% 100%,#3A2C0C 0%,#090C17 70%)')}
-      <div class="scr" style="align-items:center;gap:16px">
+      ${UI.drift(1280, 60)}<div class="scr" style="align-items:center;gap:16px">
         <div class="logo">${HOLLY}${esc(g.title)}</div>
         <h1 class="q" style="font-size:64px;font-weight:800;text-align:center">${r[0] ? (r[0].tie ? 'It’s a tie!' : esc(shown(r[0])) + ' wins!') : 'Merry Christmas!'}</h1>
         <div style="flex:1;display:flex;align-items:flex-end;gap:18px;width:820px">${podium.map((p, i) => p ? `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">${avatar(p, i === 1 ? 110 : 84)}<div style="font-weight:700;font-size:${i === 1 ? 24 : 19}px;text-align:center">${esc(shown(p))}</div>

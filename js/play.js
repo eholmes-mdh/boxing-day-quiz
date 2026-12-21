@@ -3,7 +3,8 @@
   const { esc, avatar, shown, garland, confetti, ranked, ordinal, gameByCode, qs, debounce } = UI;
   const app = document.getElementById('app');
   const S = { game: null, players: [], scores: [], buzzes: [], me: null, picked: null, key: '', draft: {}, sent: {}, celebrated: {} };
-  const deco = `<div class="snow" aria-hidden="true"></div>${garland(390, 130, .8)}`;
+  const deco = `${garland(390, 130, .8)}`;
+  SNOWFX.start(null, { area: 9000 });
   // Demo mode keeps 'who am I' per tab so several test phones can share one browser
   const box = () => (DB.mode === 'demo' ? sessionStorage : localStorage);
   const store = (k, v) => { try { v === undefined ? box().removeItem(k) : box().setItem(k, JSON.stringify(v)); } catch (e) {} };
