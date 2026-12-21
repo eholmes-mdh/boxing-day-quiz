@@ -189,13 +189,15 @@
   }
   const baubles = (w) => `<svg aria-hidden="true" width="500" height="720" viewBox="0 0 500 720" style="position:absolute;right:${w || 30}px;top:0;pointer-events:none">${bauble('b1', 300, 410, 150, '#FF7083', '#C4142F', '#4D0613', 0)}${bauble('b2', 110, 260, 64, '#FFE7A3', '#D9A230', '#6B4710', -1.5)}${bauble('b3', 440, 190, 54, '#6FE3B0', '#14865A', '#063A26', -3)}</svg>`;
 
-  // Quizmaster cartoon on the splash, in a spotlight
+  // You and Frank on the splash: Frank sits on the left at your feet, looking up at you
+  const FRANK_GLOW = 'drop-shadow(0 0 1.5px rgba(255,236,170,.95)) drop-shadow(0 0 14px rgba(246,196,83,.45)) drop-shadow(0 18px 30px rgba(0,0,0,.5))';
   function hostArt() {
     const s = S.game.settings || {};
-    const label = s.host_label == null ? 'YOUR QUIZMASTER' : s.host_label;
-    return `<div aria-hidden="true" style="position:absolute;right:0;top:0;width:620px;height:720px;pointer-events:none;background:radial-gradient(260px 560px at 50% 64%,rgba(246,196,83,.22),transparent 70%),conic-gradient(from 168deg at 50% -4%,transparent 0deg,rgba(255,236,170,.10) 8deg,rgba(255,236,170,.10) 24deg,transparent 32deg)"></div>
-      <img class="float" src="img/host.webp?v=22" alt="Your quizmaster" style="position:absolute;right:52px;bottom:0;height:650px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
-      ${label ? `<div style="position:absolute;right:${52 + 504 / 2}px;transform:translateX(50%);bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}`;
+    const label = s.host_label == null ? 'YOUR QUIZMASTERS' : s.host_label;
+    return `<div aria-hidden="true" style="position:absolute;right:0;top:0;width:700px;height:720px;pointer-events:none;background:radial-gradient(300px 560px at 62% 60%,rgba(246,196,83,.2),transparent 70%),radial-gradient(200px 220px at 18% 78%,rgba(246,196,83,.16),transparent 70%),conic-gradient(from 168deg at 62% -4%,transparent 0deg,rgba(255,236,170,.10) 8deg,rgba(255,236,170,.10) 26deg,transparent 34deg)"></div>
+      <img src="img/host.webp?v=29" alt="Your quizmaster" style="position:absolute;right:28px;bottom:0;height:650px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
+      <img src="img/frank.webp?v=29" alt="Frank" style="position:absolute;left:612px;bottom:10px;height:372px;pointer-events:none;filter:${FRANK_GLOW}" onerror="this.remove()">
+      ${label ? `<div style="position:absolute;right:178px;transform:translateX(50%);bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}`;
   }
 
   function qr(url) {
@@ -216,7 +218,7 @@
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
           ${g.subtitle ? `<div style="font-size:22px;color:var(--soft)">${esc(g.subtitle)}</div>` : ''}
         </div>`}
-        <div style="margin-top:auto;display:flex;align-items:flex-end;gap:26px;max-width:${showHost ? 640 : 820}px">
+        <div style="margin-top:auto;display:flex;align-items:flex-end;gap:22px;max-width:${showHost ? 560 : 820}px">
           <div style="display:flex;gap:18px;align-items:center;border-radius:22px;padding:16px 22px 16px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">
             ${window.qrcode ? `<div style="width:128px;height:128px;border-radius:12px;background:#fff;padding:6px;flex:none">${qr(url)}</div>` : ''}
             <div><div style="font-size:15px;font-weight:600;color:var(--soft)">${window.qrcode ? 'Scan to play, or enter code' : 'Join on your phone with code'}</div><div class="q" style="font-weight:800;font-size:46px;letter-spacing:.14em;color:var(--gold);line-height:1.15">${esc(g.code)}</div></div>
@@ -344,7 +346,8 @@
     if (!ps.length) return lobby(g);
     const n = ps.length;
     // pick the column count that gives the biggest snapshots
-    const areaW = 1170, areaH = 432, gx = 28, gy = 30, top = 218;
+    const showQ = (g.settings || {}).host_photo !== false;
+    const areaW = 1170, gx = 28, gy = 30, top = showQ ? 270 : 218, areaH = showQ ? 390 : 432;
     let best = null;
     for (let c = 1; c <= n; c++) {
       const r = Math.ceil(n / c);
@@ -364,11 +367,14 @@
       return `<div class="snap" style="--r:${tilt}deg;left:${(rowX + col * (cw + gx) + jx).toFixed(0)}px;top:${(y0 + row * (ch + gy) + jy).toFixed(0)}px;width:${cw.toFixed(0)}px;transform:rotate(${tilt}deg);animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><span class="tape"></span><span class="ph">${avatar(p, Math.round(ph))}</span><div class="cap" style="font-size:${Math.max(14, Math.round(cw * 0.12 * Math.min(1, 11 / Math.max(1, shown(p).length))))}px">${esc(shown(p))}</div><div class="rn">${p.nickname ? esc(p.name) : '&nbsp;'}</div></div>`;
     }).join('');
     const title = 'Meet the players';
+    const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="font-size:${name.length > 8 ? 15 : 19}px">${name}</div><div class="rn">&nbsp;</div></div>`;
+    const quizmasters = showQ ? `<div style="position:absolute;left:40px;top:50px;width:300px;text-align:center"><span style="display:inline-block;padding:6px 16px;border-radius:16px;background:var(--gold);color:var(--gold-ink);font:700 15px Inter,sans-serif;letter-spacing:.06em;box-shadow:0 6px 18px rgba(0,0,0,.35)">YOUR QUIZMASTERS</span></div>
+      ${qm('img/host.webp?v=29', 'Quizmaster', 48, 94, -5, 0, '58% 0%/190%')}${qm('img/frank.webp?v=29', 'Frank', 196, 100, 5, 0.1, '48% 4%/150%')}` : '';
     return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(1280, 60)}
-      <div class="scr" style="align-items:center;padding-top:62px">
-        <h1 class="toon" style="font-size:84px;transform:rotate(-2deg)"><span class="bk" aria-hidden="true">${esc(title)}</span><span class="fr">${esc(title)}</span></h1>
+      <div class="scr" style="align-items:${showQ ? 'flex-start' : 'center'};padding-top:${showQ ? 74 : 62}px;padding-left:${showQ ? 392 : 56}px">
+        <h1 class="toon" style="font-size:${showQ ? 78 : 84}px;transform:rotate(-2deg)"><span class="bk" aria-hidden="true">${esc(title)}</span><span class="fr">${esc(title)}</span></h1>
         <div style="font:600 20px Inter,sans-serif;color:var(--soft);margin-top:8px">${n} ${n === 1 ? 'player' : 'players'} · let’s get quizzing!</div>
-      </div>${snaps}`;
+      </div>${quizmasters}${snaps}`;
   }
 
   function board(g, c) {

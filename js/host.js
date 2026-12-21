@@ -611,7 +611,7 @@
         <div><label for="s-title">Title</label><input id="s-title" type="text" value="${esc(g.title)}"></div>
         <div><label for="s-sub">Line under the title</label><input id="s-sub" type="text" value="${esc(g.subtitle)}"></div>
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-host" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).host_photo !== false ? 'checked' : ''}> Show my title artwork and cartoon on the TV splash screen</label>
-        <div><label for="s-label">Label under the quizmaster on the TV</label><input id="s-label" type="text" maxlength="40" value="${esc((g.settings || {}).host_label == null ? 'YOUR QUIZMASTER' : g.settings.host_label)}" placeholder="Leave empty to hide the label"></div>
+        <div><label for="s-label">Label under the quizmaster on the TV</label><input id="s-label" type="text" maxlength="40" value="${esc((g.settings || {}).host_label == null ? 'YOUR QUIZMASTERS' : g.settings.host_label)}" placeholder="Leave empty to hide the label"></div>
         <div><label for="s-code">Join code</label><input id="s-code" type="text" value="${esc(g.code)}" style="text-transform:uppercase;max-width:220px"></div>
         <div><button class="btn gold" id="s-save">Save</button></div></div>
       <div class="panel stack"><h2 style="font-size:22px">Links</h2>
