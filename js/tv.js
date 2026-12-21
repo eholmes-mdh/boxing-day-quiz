@@ -263,7 +263,7 @@
     if (c.type === 'choice') {
       body = `<div class="tiles">${(c.options || []).map((o, k) => {
         const L = 'ABCD'[k], right = rev && c.reveal && c.reveal.letter === L;
-        return `<div class="tile ${L} ${rev ? (right ? 'on' : 'dim') : ''}"><span class="l">${L}</span><span class="t">${esc(o)}</span>${right ? '<svg width="40" height="40" viewBox="0 0 24 24" aria-label="Correct"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</div>`;
+        return `<div class="tile gift ${L} ${rev ? (right ? 'on' : 'dim') : ''}"><span class="l">${L}</span><span class="t">${esc(o)}</span>${right ? '<svg width="40" height="40" viewBox="0 0 24 24" aria-label="Correct"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</div>`;
       }).join('')}</div>`;
     } else if (c.type === 'buzzer') {
       const seen = new Set();

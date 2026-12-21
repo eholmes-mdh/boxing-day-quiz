@@ -62,3 +62,21 @@ select option{background:#141A2E}
 .tile.D{background:linear-gradient(180deg,#F0509C,#DB2777);color:#fff}
 .tile.dim{opacity:.25}
 .tile.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 3px #fff,0 10px 30px rgba(0,0,0,.3)}
+
+/* Christmas present answer boxes (TV and phones) */
+.tile.gift{position:relative;overflow:hidden;--rib:44px;box-shadow:inset 0 0 0 2px rgba(246,196,83,.55),inset 0 1px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.35)}
+.tile.gift.A{--c1:#D7263D;--c2:#A3122B;--ribc:#F6C453;color:#fff}
+.tile.gift.B{--c1:#1E9152;--c2:#136B3A;--ribc:#F6C453;color:#fff}
+.tile.gift.C{--c1:#F7CD5F;--c2:#DDA632;--ribc:#C8102E;color:#2A1A02}
+.tile.gift.D{--c1:#3C86CC;--c2:#235E9E;--ribc:#F2F4FA;color:#fff}
+.tile.gift{background:
+  linear-gradient(90deg,transparent calc(var(--rib) - 8px),var(--ribc) calc(var(--rib) - 8px),var(--ribc) calc(var(--rib) + 8px),transparent calc(var(--rib) + 8px)),
+  radial-gradient(rgba(255,255,255,.16) 1.3px,transparent 1.9px) 0 0/18px 18px,
+  linear-gradient(180deg,var(--c1),var(--c2))}
+.tile.gift::after{content:"";position:absolute;top:1px;left:calc(var(--rib) - 22px);width:44px;height:26px;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20'%3E%3Cpath d='M17 11C12 1 2 0 3 7c1 5 9 5 14 4zM17 11c5-10 15-11 14-4-1 5-9 5-14 4z' fill='%23F6C453' stroke='%23B8862B' stroke-width='1.2'/%3E%3Ccircle cx='17' cy='11' r='3.4' fill='%23E2B64D' stroke='%23B8862B' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+.tile.gift.C::after{filter:hue-rotate(-40deg) saturate(2.2) brightness(.8)}
+.tile.gift .l{position:relative;z-index:1;border-radius:50%;color:#1A1405;background:radial-gradient(circle at 35% 30%,#fff 0,#F4F7FB 18%,#C9D6E6 62%,#8EA3BD 100%);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 -3px 6px rgba(0,0,0,.18)}
+.tile.gift .l::before{content:"";position:absolute;top:-5px;left:50%;width:14px;height:7px;margin-left:-7px;border-radius:2px;background:linear-gradient(90deg,#B8862B,#F6C453,#B8862B)}
+.tile.gift.on{box-shadow:inset 0 0 0 2px rgba(246,196,83,.9),0 0 0 4px #fff,0 0 30px rgba(246,196,83,.65),0 10px 30px rgba(0,0,0,.35)}
+.choices .tile.gift{--rib:36px}
+.choices .tile.gift::after{width:34px;height:20px;left:calc(var(--rib) - 17px)}

@@ -127,7 +127,7 @@
       return top + `<div class="choices">${(c.options || []).map((o, k) => {
         const L = 'ABCD'[k], right = rev && c.reveal && c.reveal.letter === L;
         const dim = (my && my !== L && !rev) || (rev && !right);
-        return `<button class="tile ${L} ${my === L || right ? 'on' : ''} ${dim ? 'dim' : ''}" data-choice="${L}" ${open ? '' : 'disabled'} aria-pressed="${my === L}"><span class="l">${L}</span>${esc(o)}</button>`;
+        return `<button class="tile gift ${L} ${my === L || right ? 'on' : ''} ${dim ? 'dim' : ''}" data-choice="${L}" ${open ? '' : 'disabled'} aria-pressed="${my === L}"><span class="l">${L}</span>${esc(o)}</button>`;
       }).join('')}</div>${rev ? (my ? `<p class="center muted" style="margin:0">You picked ${my}</p>` : '') + resultCard : `<p class="center muted" style="margin:0">${my ? (open ? `Locked in ${my}. Tap another to change it.` : `Time’s up. You picked ${my}.`) : (open ? 'Tap your answer.' : 'Time’s up!')}</p>`}`;
     }
     if (c.type === 'text') {
