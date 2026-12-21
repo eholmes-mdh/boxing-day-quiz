@@ -57,6 +57,8 @@ The 40 starter questions are in `starter-questions.json`, which is **not** part 
 
 Any question can have a **picture** (shown big on the TV: use it for a family photo round) or a **sound clip** (played by the TV: use it for name-that-tune; there's a Replay button). Add these in **Questions**. Use your own clips; short MP3s work best.
 
+**Buzzer sounds:** each player can pick one of 14 sounds (old car horn, duck quack, cow moo, sleigh bells and more) on their phone, or you can set it on the Players page. A sound can only belong to one player. The TV plays the sound of whoever buzzes first, then a chime or an "uh-oh" when you press Correct or Wrong. Anyone without a sound gets the game show buzzer.
+
 The **plus and minus** buttons next to each score give or take 5 points at any time, and **Undo last score** reverses the most recent change.
 
 The **Stats** tab shows points per round, correct answers, average answer time, fastest finger, longest streak and most correct. The final screen on the TV shows the podium and awards.

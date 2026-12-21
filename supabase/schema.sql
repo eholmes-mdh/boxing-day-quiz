@@ -27,6 +27,7 @@ create table if not exists players (
   nickname text,
   avatar text not null default 'star',
   photo_url text,
+  sound text,
   created_at timestamptz not null default now()
 );
 
@@ -145,6 +146,13 @@ grant usage on schema public to anon, authenticated;
 grant select on games, players, buzzes, scores to anon;
 grant insert on answers, buzzes to anon;
 grant select, insert, update, delete on games, players, questions, answers, buzzes, scores to authenticated;
+
+create unique index if not exists players_sound_unique on players(game_id, sound) where sound is not null;
+
+-- Phones may change ONLY the sound column of a player, nothing else
+grant update (sound) on players to anon;
+drop policy if exists players_pick_sound on players;
+create policy players_pick_sound on players for update to anon using (true) with check (true);
 
 -- Live updates
 do $$

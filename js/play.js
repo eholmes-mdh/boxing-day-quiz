@@ -9,7 +9,7 @@
   const store = (k, v) => { try { v === undefined ? box().removeItem(k) : box().setItem(k, JSON.stringify(v)); } catch (e) {} };
   const read = (k) => { try { return JSON.parse(box().getItem(k)); } catch (e) { return null; } };
 
-  function toast(m) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
+  function toast(m) { if (/players_sound_unique/.test(m)) m = 'Someone just took that sound. Pick another.'; document.querySelectorAll('.toast').forEach((x) => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
 
   function askCode(err) {
     app.innerHTML = `${deco}<div class="wait" style="margin-top:12vh;align-items:stretch">
@@ -55,7 +55,8 @@
     const g = S.game, c = g.current || {};
     if (!S.me) return pick();
     const mineBuzz = S.buzzes.filter((b) => b.question_id === c.id).map((b) => b.player_id).join();
-    const key = JSON.stringify([g.phase, c.id, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP()]);
+    const picking = S.view === 'sounds' && ['lobby', 'round', 'board'].includes(g.phase);
+    const key = JSON.stringify([g.phase, c.id, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP(), picking, picking ? S.players.map((x) => [x.id, x.sound, x.name, x.nickname]) : 0]);
     if (key === S.key && !force) return;
     // keep a half-typed answer through refreshes
     const ta = document.getElementById('ta');
@@ -63,7 +64,7 @@
     S.key = key;
     const p = meP();
     const head = `${deco}<div class="me">${avatar(p, 40)}<div class="grow" style="font-weight:700">${esc(shown(p))}</div><div class="pts">${myScore()} pts</div></div>`;
-    const v = { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, end: endView }[g.phase] || waiting;
+    const v = picking ? soundsView : { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, end: endView }[g.phase] || waiting;
     app.innerHTML = head + v(g, c);
     bind(g, c);
     timer();
@@ -77,12 +78,25 @@
         : '<div class="wait"><p class="big">No players yet</p><p class="muted">Ask the quizmaster to add you. This page updates by itself.</p></div>'}`;
     app.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => { S.picked = b.dataset.id; pick(); }));
     const go = document.getElementById('go');
-    if (go) go.onclick = () => { S.me = S.picked; store('bdq-me-' + S.game.id, S.me); S.key = ''; render(); };
+    if (go) go.onclick = () => { S.me = S.picked; store('bdq-me-' + S.game.id, S.me); const p = meP(); if (p && !p.sound) S.view = 'sounds'; S.key = ''; SOUNDS.ctx(); render(); };
   }
 
   function waiting(g) {
-    return `<div class="wait"><div class="big">You’re in!</div><p class="muted" style="margin:0;font-size:17px">Watch the TV. Questions will appear here.</p><button class="btn small" id="swap">Not ${esc(shown(meP()))}? Switch player</button></div>`;
+    const p = meP();
+    return `<div class="wait"><div class="big">You’re in!</div><p class="muted" style="margin:0;font-size:17px">Watch the TV. Questions will appear here.</p>
+      <div class="panel" style="padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;width:100%"><div class="grow"><div class="muted" style="font-size:13px;font-weight:600">YOUR BUZZER SOUND</div><div style="font-weight:700">${esc(p && p.sound ? SOUNDS.name(p.sound) : 'Not chosen yet')}</div></div><button class="btn small gold" id="choose">${p && p.sound ? 'Change' : 'Choose'}</button></div>
+      <button class="btn small" id="swap">Not ${esc(shown(p))}? Switch player</button></div>`;
   }
+  function soundsView() {
+    const p = meP();
+    return `<h1>Pick your buzzer sound</h1><p class="muted" style="margin:-6px 0 0">Tap one to hear it and make it yours. It plays on the TV when you buzz first. Each sound can only belong to one player.</p>
+      <div class="who">${SOUNDS.list.map((s) => {
+        const owner = S.players.find((x) => x.sound === s.id), mine = owner && owner.id === S.me, taken = owner && !mine;
+        return `<button data-sound="${s.id}" aria-pressed="${!!mine}" ${taken ? 'disabled style="opacity:.45"' : ''}><span class="grow"><span style="display:block;font-weight:700;font-size:17px">${esc(s.name)}</span><span class="muted" style="font-size:14px">${mine ? 'Yours · tap to hear it again' : taken ? 'Taken by ' + esc(shown(owner)) : 'Tap to hear and choose'}</span></span>${taken ? avatar(owner, 36) : mine ? '<span style="color:var(--gold);font-weight:700">✓</span>' : '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>'}</button>`;
+      }).join('')}</div>
+      <button class="btn gold" id="done" style="min-height:56px;font-size:18px">${p && p.sound ? 'Done' : 'Skip for now'}</button>`;
+  }
+
   function roundView(g, c) {
     return `<div class="wait"><div class="eyebrow" style="font-size:15px">ROUND ${c.round}</div><div class="big" style="font-size:34px">${esc(c.round_name)}</div><p class="muted" style="margin:0">Get ready…</p></div>`;
   }
@@ -138,6 +152,17 @@
   }
 
   function bind(g, c) {
+    const ch = document.getElementById('choose');
+    if (ch) ch.onclick = () => { SOUNDS.ctx(); S.view = 'sounds'; render(true); };
+    const dn = document.getElementById('done');
+    if (dn) dn.onclick = () => { S.view = null; render(true); window.scrollTo({ top: 0 }); };
+    app.querySelectorAll('[data-sound]').forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.sound;
+      SOUNDS.play(id);
+      if ((meP() || {}).sound === id) return;
+      try { await DB.update('players', { id: S.me }, { sound: id }); }
+      catch (e) { toast(e.message); }
+    }));
     const sw = document.getElementById('swap');
     if (sw) sw.onclick = () => { S.me = null; S.picked = null; store('bdq-me-' + S.game.id); render(true); };
     app.querySelectorAll('[data-choice]').forEach((b) => (b.onclick = () => send({ choice: b.dataset.choice }, b.dataset.choice)));

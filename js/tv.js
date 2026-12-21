@@ -29,7 +29,7 @@
     go.classList.remove('hidden');
     go.querySelector('button').onclick = () => {
       go.classList.add('hidden');
-      try { S.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+      S.ctx = SOUNDS.ctx();
       clip.play().catch(() => {}); clip.pause();
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
       playClip(true);
@@ -60,7 +60,7 @@
     playClip(false);
     // Game-show buzzer on the TV when the first person buzzes in (and again if you clear buzzes)
     const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id) : null;
-    if (firstB && S.lastBuzz !== undefined && S.lastBuzz !== firstB.id) buzzer();
+    if (firstB && S.lastBuzz !== undefined && S.lastBuzz !== firstB.id) buzzer(firstB.player_id);
     S.lastBuzz = firstB ? firstB.id : null;
     // Correct chime and wrong-answer sound when you judge a buzzer answer
     if (c.type === 'buzzer' && c.id) {
@@ -104,22 +104,11 @@
     tone(ctx, 155, 'triangle', t + 0.3, 0.6, 0.12, 131);
   }
 
-  function buzzer() {
+  function buzzer(pid) {
     window.__bdqBuzzes = (window.__bdqBuzzes || 0) + 1;
-    const ctx = audio();
-    if (!ctx) return;
-    const t = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 2200;
-    out.gain.setValueAtTime(0, t);
-    out.gain.linearRampToValueAtTime(0.32, t + 0.015);
-    out.gain.setValueAtTime(0.32, t + 0.55);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-    lp.connect(out); out.connect(ctx.destination);
-    [[110, 'sawtooth'], [164, 'square'], [220, 'sawtooth']].forEach(([f, type]) => {
-      const o = ctx.createOscillator();
-      o.type = type; o.frequency.setValueAtTime(f, t);
-      o.connect(lp); o.start(t); o.stop(t + 0.82);
-    });
+    const p = S.players.find((x) => x.id === pid);
+    window.__bdqLastSound = (p && p.sound) || 'buzzer';
+    if (S.ctx) SOUNDS.play(window.__bdqLastSound);
   }
 
   function playClip(force) {

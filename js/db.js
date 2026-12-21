@@ -89,7 +89,7 @@
     };
     const defaults = {
       games: { title: 'The Boxing Day Quiz', subtitle: 'Family edition', phase: 'lobby', current: null, settings: {} },
-      players: { nickname: null, avatar: 'star', photo_url: null },
+      players: { nickname: null, avatar: 'star', photo_url: null, sound: null },
       questions: { round: 1, round_name: 'Round 1', idx: 0, type: 'choice', options: [], answer: null, media_url: null, media_type: null, seconds: 20, points: 10, notes: null },
       answers: { choice: null, text: null }, buzzes: {}, scores: { question_id: null, round: null, note: null }
     };
@@ -112,6 +112,7 @@
       async update(table, match, patch) {
         state = load();
         const out = state[table].filter((r) => matches(r, match));
+        if (table === 'players' && patch.sound) out.forEach((r) => { if (state.players.some((p) => p.id !== r.id && p.game_id === r.game_id && p.sound === patch.sound)) throw new Error('duplicate key value violates unique constraint players_sound_unique'); });
         out.forEach((r) => Object.assign(r, patch)); save(table); return out;
       },
       async remove(table, match) {

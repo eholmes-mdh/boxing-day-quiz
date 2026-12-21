@@ -14,7 +14,7 @@
     t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
   }
-  async function safe(fn) { try { return await fn(); } catch (e) { console.error(e); toast(e.message || 'Something went wrong'); } }
+  async function safe(fn) { try { return await fn(); } catch (e) { console.error(e); toast(/players_sound_unique/.test(e.message) ? 'That buzzer sound is already taken' : e.message || 'Something went wrong'); } }
 
   // ---------- boot ----------
   async function boot() {
@@ -325,7 +325,7 @@
   setInterval(() => { if (S.game && S.tab === 'run') tick(); }, 250);
 
   // ---------- players ----------
-  function blankP() { return { id: null, name: '', nickname: '', avatar: ICON_NAMES[S.players.length % ICON_NAMES.length], photo_url: null }; }
+  function blankP() { return { id: null, name: '', nickname: '', avatar: ICON_NAMES[S.players.length % ICON_NAMES.length], photo_url: null, sound: null }; }
   function renderPlayers() {
     if (!S.pf) S.pf = blankP();
     $('#main').innerHTML = `<div class="cols"><div class="side panel stack" id="pform"></div><div class="main stack"><h1 style="font-size:30px" id="pcount"></h1><div class="list" id="plist"></div><p class="small muted">Add or change players any time, even during the quiz.</p></div></div>`;
@@ -338,16 +338,19 @@
       <div><label for="p-name">Real name</label><input id="p-name" type="text" value="${esc(f.name)}" placeholder="e.g. Sam"></div>
       <div><label for="p-nick">Nickname (optional)</label><input id="p-nick" type="text" value="${esc(f.nickname || '')}" placeholder="e.g. Red Nose Sam"></div>
       <div><label>Icon</label><div class="pick">${ICON_NAMES.map((n) => `<button type="button" data-icon="${n}" aria-label="${n}" aria-pressed="${!f.photo_url && f.avatar === n}">${iconTile(n, 48)}</button>`).join('')}</div></div>
+      <div><label for="p-sound">Buzzer sound</label><div class="row" style="flex-wrap:nowrap"><select id="p-sound" class="grow"><option value="">Not chosen (game show buzzer)</option>${SOUNDS.list.map((s) => { const t = S.players.find((p) => p.sound === s.id && p.id !== f.id); return `<option value="${s.id}" ${f.sound === s.id ? 'selected' : ''} ${t ? 'disabled' : ''}>${esc(s.name)}${t ? ' (' + esc(shown(t)) + ')' : ''}</option>`; }).join('')}</select><button class="btn small" id="p-hear" type="button">Play</button></div>
+        <div class="small muted" style="margin-top:6px">Players can also pick their own on their phone.</div></div>
       <div class="row"><label class="btn small" for="p-photo" style="margin:0">${f.photo_url ? 'Change photo' : 'Use a photo instead'}</label><input id="p-photo" type="file" accept="image/*" class="hidden">${f.photo_url ? '<button class="btn small" id="p-nophoto">Remove photo</button>' : ''}</div>
       <div class="row"><button class="btn gold grow" id="p-save">${f.id ? 'Save changes' : 'Add player'}</button>${f.id ? '<button class="btn" id="p-cancel">Cancel</button>' : ''}</div>`;
-    const keep = () => { f.name = $('#p-name').value; f.nickname = $('#p-nick').value; };
+    const keep = () => { f.name = $('#p-name').value; f.nickname = $('#p-nick').value; f.sound = $('#p-sound').value || null; };
+    $('#p-hear').onclick = () => SOUNDS.play($('#p-sound').value || 'buzzer');
     $('#pform').querySelectorAll('[data-icon]').forEach((b) => (b.onclick = () => { keep(); f.avatar = b.dataset.icon; f.photo_url = null; renderPlayerForm(); }));
     $('#p-photo').onchange = (e) => safe(async () => { keep(); const file = e.target.files[0]; if (!file) return; toast('Uploading photo…'); f.photo_url = await DB.upload(await shrinkImage(file, 400)); renderPlayerForm(); });
     if ($('#p-nophoto')) $('#p-nophoto').onclick = () => { keep(); f.photo_url = null; renderPlayerForm(); };
     if ($('#p-cancel')) $('#p-cancel').onclick = () => { S.pf = blankP(); renderPlayerForm(); };
     $('#p-save').onclick = () => safe(async () => {
       keep();
-      const row = { name: f.name.trim(), nickname: f.nickname.trim() || null, avatar: f.avatar, photo_url: f.photo_url };
+      const row = { name: f.name.trim(), nickname: f.nickname.trim() || null, avatar: f.avatar, photo_url: f.photo_url, sound: f.sound || null };
       if (!row.name) return toast('Add a name first');
       if (f.id) await DB.update('players', { id: f.id }, row);
       else await DB.insert('players', Object.assign({ game_id: S.game.id }, row));
@@ -358,7 +361,7 @@
   function renderPlayerList() {
     if (!$('#plist')) return;
     $('#pcount').textContent = S.players.length === 1 ? '1 player' : S.players.length + ' players';
-    $('#plist').innerHTML = S.players.map((p) => `<div class="item">${avatar(p, 46)}<div class="grow"><div class="name">${esc(shown(p))}</div><div class="small muted">${p.nickname ? esc(p.name) : ''}</div></div>
+    $('#plist').innerHTML = S.players.map((p) => `<div class="item">${avatar(p, 46)}<div class="grow"><div class="name">${esc(shown(p))}</div><div class="small muted">${[p.nickname ? esc(p.name) : '', p.sound ? 'Buzzer: ' + esc(SOUNDS.name(p.sound)) : ''].filter(Boolean).join(' · ')}</div></div>
       <button class="btn small" data-edit="${p.id}">Edit</button><button class="btn small" data-del="${p.id}" aria-label="Remove ${esc(shown(p))}">Remove</button></div>`).join('') || '<p class="muted">No players yet. Add the first one.</p>';
     $('#plist').querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => { const p = S.players.find((x) => x.id === b.dataset.edit); S.pf = Object.assign({}, p, { nickname: p.nickname || '' }); renderPlayerForm(); window.scrollTo({ top: 0 }); }));
     $('#plist').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => safe(async () => {
