@@ -50,7 +50,7 @@
 
   function render() {
     const g = S.game, c = g.current || {};
-    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
+    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, (g.settings || {}).host_label, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
     if (key === S.key) return;
     S.key = key;
     const was = S.phase, wasQ = S.qid;
@@ -191,9 +191,11 @@
 
   // Quizmaster cartoon on the splash, in a spotlight
   function hostArt() {
+    const s = S.game.settings || {};
+    const label = s.host_label == null ? 'YOUR QUIZMASTER' : s.host_label;
     return `<div aria-hidden="true" style="position:absolute;right:0;top:0;width:620px;height:720px;pointer-events:none;background:radial-gradient(260px 560px at 50% 64%,rgba(246,196,83,.22),transparent 70%),conic-gradient(from 168deg at 50% -4%,transparent 0deg,rgba(255,236,170,.10) 8deg,rgba(255,236,170,.10) 24deg,transparent 32deg)"></div>
       <img class="float" src="img/host.webp?v=22" alt="Your quizmaster" style="position:absolute;right:52px;bottom:0;height:650px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
-      <div style="position:absolute;right:${52 + 504 / 2}px;transform:translateX(50%);bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">YOUR QUIZMASTER</div>`;
+      ${label ? `<div style="position:absolute;right:${52 + 504 / 2}px;transform:translateX(50%);bottom:30px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}`;
   }
 
   function qr(url) {
