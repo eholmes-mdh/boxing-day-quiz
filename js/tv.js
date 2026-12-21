@@ -369,7 +369,7 @@
     const title = 'Meet the players';
     const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="font-size:${name.length > 8 ? 15 : 19}px">${name}</div><div class="rn">&nbsp;</div></div>`;
     const quizmasters = showQ ? `<div style="position:absolute;left:40px;top:50px;width:300px;text-align:center"><span style="display:inline-block;padding:6px 16px;border-radius:16px;background:var(--gold);color:var(--gold-ink);font:700 15px Inter,sans-serif;letter-spacing:.06em;box-shadow:0 6px 18px rgba(0,0,0,.35)">YOUR QUIZMASTERS</span></div>
-      ${qm('img/host.webp?v=29', 'Quizmaster', 48, 94, -5, 0, '58% 0%/190%')}${qm('img/frank.webp?v=29', 'Frank', 196, 100, 5, 0.1, '48% 4%/150%')}` : '';
+      ${qm('img/frank.webp?v=29', 'Frank', 48, 94, -5, 0, '48% 4%/150%')}${qm('img/host.webp?v=29', 'Quizmaster', 196, 100, 5, 0.1, '58% 0%/190%')}` : '';
     return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(1280, 60)}
       <div class="scr" style="align-items:${showQ ? 'flex-start' : 'center'};padding-top:${showQ ? 74 : 62}px;padding-left:${showQ ? 392 : 56}px">
         <h1 class="toon" style="font-size:${showQ ? 78 : 84}px;transform:rotate(-2deg)"><span class="bk" aria-hidden="true">${esc(title)}</span><span class="fr">${esc(title)}</span></h1>
