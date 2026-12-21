@@ -159,7 +159,7 @@
   function hostArt() {
     const small = `<svg aria-hidden="true" width="560" height="720" viewBox="0 0 560 720" style="position:absolute;right:0;top:0;pointer-events:none">${bauble('b2', 70, 250, 58, '#FFE7A3', '#D9A230', '#6B4710', -1.5)}${bauble('b3', 500, 170, 48, '#6FE3B0', '#14865A', '#063A26', -3)}</svg>`;
     return `<div aria-hidden="true" style="position:absolute;right:20px;bottom:0;width:560px;height:720px;pointer-events:none;background:radial-gradient(220px 520px at 50% 62%,rgba(246,196,83,.20),transparent 70%)"></div>${small}
-      <img src="img/host.webp" alt="Your quizmaster" style="position:absolute;right:60px;bottom:0;height:640px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
+      <img src="img/host.webp?v=9" alt="Your quizmaster" style="position:absolute;right:60px;bottom:0;height:640px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
       <div style="position:absolute;right:${60 + 488 / 2}px;transform:translateX(50%);bottom:34px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap">YOUR QUIZMASTER</div>`;
   }
 
