@@ -1,0 +1,182 @@
+// Phone: join with a code, pick who you are, answer, type, buzz, see how you did.
+(function () {
+  const { esc, avatar, shown, garland, confetti, ranked, ordinal, gameByCode, qs, debounce } = UI;
+  const app = document.getElementById('app');
+  const S = { game: null, players: [], scores: [], buzzes: [], me: null, picked: null, key: '', draft: {}, sent: {}, celebrated: {} };
+  const deco = `<div class="snow" aria-hidden="true"></div>${garland(390, 130, .8)}`;
+  // Demo mode keeps 'who am I' per tab so several test phones can share one browser
+  const box = () => (DB.mode === 'demo' ? sessionStorage : localStorage);
+  const store = (k, v) => { try { v === undefined ? box().removeItem(k) : box().setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const read = (k) => { try { return JSON.parse(box().getItem(k)); } catch (e) { return null; } };
+
+  function toast(m) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
+
+  function askCode(err) {
+    app.innerHTML = `${deco}<div class="wait" style="margin-top:12vh;align-items:stretch">
+      <div class="row" style="justify-content:center;font-weight:600;color:var(--soft)">${UI.HOLLY} Boxing Day Quiz</div>
+      <h1 class="center">Enter the code on the TV</h1>
+      <form id="cf" class="stack" style="display:flex;flex-direction:column;gap:12px">
+        <label for="code" class="hidden">Join code</label>
+        <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HOLLY" style="text-align:center;font:800 30px Sora,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;min-height:64px">
+        ${err ? `<p class="center" style="color:#FB7185;margin:0">${esc(err)}</p>` : ''}
+        <button class="btn gold" style="min-height:56px;font-size:18px">Join</button>
+      </form></div>`;
+    document.getElementById('cf').onsubmit = (e) => { e.preventDefault(); join(document.getElementById('code').value); };
+  }
+
+  async function join(code) {
+    app.innerHTML = `${deco}<div class="wait"><p class="big">Connecting…</p></div>`;
+    const slow = setTimeout(() => askCode('Can’t reach the quiz. Check your Wi-Fi and try again.'), 10000);
+    try {
+      const g = await gameByCode(code);
+      clearTimeout(slow);
+      if (!g) return askCode('No quiz with that code. Check the TV.');
+      S.game = g;
+      history.replaceState(null, '', '?code=' + encodeURIComponent(g.code));
+      S.me = read('bdq-me-' + g.id);
+      DB.subscribe(g.id, ['games', 'players', 'scores', 'buzzes'], debounce(load, 80));
+    } catch (e) { clearTimeout(slow); askCode(e.message); }
+  }
+
+  async function load() {
+    const id = S.game.id;
+    const [g, players, scores, buzzes] = await Promise.all([DB.select('games', { id }), DB.select('players', { game_id: id }, { col: 'created_at' }), DB.select('scores', { game_id: id }), DB.select('buzzes', { game_id: id }, { col: 'created_at' })]);
+    if (!g[0]) return askCode('That quiz has ended.');
+    Object.assign(S, { game: g[0], players, scores, buzzes });
+    if (S.me && !players.find((p) => p.id === S.me)) { S.me = null; store('bdq-me-' + id); }
+    render();
+  }
+
+  const myScore = () => S.scores.filter((s) => s.player_id === S.me).reduce((a, s) => a + s.delta, 0);
+  const myQ = (qid) => S.scores.filter((s) => s.player_id === S.me && s.question_id === qid).reduce((a, s) => a + s.delta, 0);
+  const meP = () => S.players.find((p) => p.id === S.me);
+
+  function render(force) {
+    const g = S.game, c = g.current || {};
+    if (!S.me) return pick();
+    const mineBuzz = S.buzzes.filter((b) => b.question_id === c.id).map((b) => b.player_id).join();
+    const key = JSON.stringify([g.phase, c.id, c.reveal, c.wrong, c.play, myScore(), myQ(c.id), mineBuzz, S.sent[c.id], meP()]);
+    if (key === S.key && !force) return;
+    // keep a half-typed answer through refreshes
+    const ta = document.getElementById('ta');
+    if (ta) S.draft[c.id] = ta.value;
+    S.key = key;
+    const p = meP();
+    const head = `${deco}<div class="me">${avatar(p, 40)}<div class="grow" style="font-weight:700">${esc(shown(p))}</div><div class="pts">${myScore()} pts</div></div>`;
+    const v = { lobby: waiting, round: roundView, open: qView, locked: qView, reveal: qView, board: boardView, end: endView }[g.phase] || waiting;
+    app.innerHTML = head + v(g, c);
+    bind(g, c);
+    timer();
+  }
+
+  function pick() {
+    const sel = S.picked;
+    app.innerHTML = `${deco}<div class="row" style="font-weight:600;color:var(--soft)">${UI.HOLLY} ${esc(S.game.title)}</div><h1>Who’s playing on this phone?</h1>
+      ${S.players.length ? `<div class="who">${S.players.map((p) => `<button data-id="${p.id}" aria-pressed="${sel === p.id}">${avatar(p, 48)}<span class="grow"><span style="display:block;font-weight:700;font-size:17px">${esc(shown(p))}</span><span class="muted small" style="font-size:14px">${p.nickname ? esc(p.name) : ''}</span></span></button>`).join('')}</div>
+      <button class="btn gold" id="go" style="min-height:58px;font-size:18px;margin-top:auto" ${sel ? '' : 'disabled'}>${sel ? 'Join as ' + esc(shown(S.players.find((p) => p.id === sel))) : 'Pick your name'}</button>`
+        : '<div class="wait"><p class="big">No players yet</p><p class="muted">Ask the quizmaster to add you. This page updates by itself.</p></div>'}`;
+    app.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => { S.picked = b.dataset.id; pick(); }));
+    const go = document.getElementById('go');
+    if (go) go.onclick = () => { S.me = S.picked; store('bdq-me-' + S.game.id, S.me); S.key = ''; render(); };
+  }
+
+  function waiting(g) {
+    return `<div class="wait"><div class="big">You’re in!</div><p class="muted" style="margin:0;font-size:17px">Watch the TV. Questions will appear here.</p><button class="btn small" id="swap">Not ${esc(shown(meP()))}? Switch player</button></div>`;
+  }
+  function roundView(g, c) {
+    return `<div class="wait"><div class="eyebrow" style="font-size:15px">ROUND ${c.round}</div><div class="big" style="font-size:34px">${esc(c.round_name)}</div><p class="muted" style="margin:0">Get ready…</p></div>`;
+  }
+
+  function qView(g, c) {
+    const open = g.phase === 'open', rev = g.phase === 'reveal';
+    const top = `<div class="row" style="gap:10px;flex-wrap:nowrap"><div class="bar grow"><i id="tb" style="width:100%"></i></div><div class="small" id="tl" style="font-weight:600;color:var(--soft);font-size:14px"></div></div>
+      <div class="muted" style="font-size:14px;font-weight:600">Round ${c.round} · Question ${c.n} of ${c.of}</div><h1>${esc(c.text)}</h1>`;
+    const mine = myQ(c.id);
+    let resultCard = '';
+    if (rev) {
+      const good = mine > 0;
+      const ans = c.reveal ? (c.type === 'choice' ? c.reveal.letter + '. ' + c.reveal.text : c.reveal.text) : '';
+      resultCard = `<div class="result ${good ? 'good' : 'bad'}"><div class="big" style="font-size:30px">${good ? 'Correct! +' + mine : c.type === 'loud' ? 'Answer revealed' : 'Not this time'}</div>${ans ? `<p style="margin:8px 0 0;color:var(--soft)">The answer: <b style="color:var(--ink)">${esc(ans)}</b></p>` : ''}</div>`;
+    }
+    if (c.type === 'choice') {
+      const my = S.sent[c.id];
+      return top + `<div class="choices">${(c.options || []).map((o, k) => {
+        const L = 'ABCD'[k], right = rev && c.reveal && c.reveal.letter === L;
+        const dim = (my && my !== L && !rev) || (rev && !right);
+        return `<button class="tile ${L} ${my === L || right ? 'on' : ''} ${dim ? 'dim' : ''}" data-choice="${L}" ${open ? '' : 'disabled'} aria-pressed="${my === L}"><span class="l">${L}</span>${esc(o)}</button>`;
+      }).join('')}</div>${rev ? (my ? `<p class="center muted" style="margin:0">You picked ${my}</p>` : '') + resultCard : `<p class="center muted" style="margin:0">${my ? (open ? `Locked in ${my}. Tap another to change it.` : `Time’s up. You picked ${my}.`) : (open ? 'Tap your answer.' : 'Time’s up!')}</p>`}`;
+    }
+    if (c.type === 'text') {
+      const sent = S.sent[c.id];
+      if (rev) return top + (sent ? `<p class="muted" style="margin:0">You said: “${esc(sent)}”</p>` : '') + resultCard;
+      if (!open) return top + `<p class="center muted">${sent ? `Sent: “${esc(sent)}”. Waiting for the quizmaster.` : 'Time’s up!'}</p>`;
+      return top + `<div><label for="ta">${sent ? 'Change your answer' : 'Your answer'}</label><textarea id="ta" rows="2" maxlength="140" placeholder="Type here">${esc(S.draft[c.id] != null ? S.draft[c.id] : sent || '')}</textarea></div>
+        <button class="btn gold" id="send" style="min-height:54px;font-size:18px">${sent ? 'Update answer' : 'Send answer'}</button>${sent ? `<p class="center muted" style="margin:0">Sent: “${esc(sent)}”</p>` : ''}`;
+    }
+    if (c.type === 'buzzer') {
+      if (rev) return top + resultCard;
+      const seen = new Set();
+      const order = S.buzzes.filter((b) => b.question_id === c.id).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
+      const at = order.findIndex((b) => b.player_id === S.me);
+      const wrong = (c.wrong || []).includes(S.me);
+      const msg = mine > 0 ? `Correct! +${mine}` : wrong ? 'Not quite. Over to the next buzzer.' : at === 0 ? 'You’re first! Say your answer out loud.' : at > 0 ? `You buzzed ${ordinal(at + 1)}.` : open ? 'First to buzz gets to answer.' : 'Buzzers are closed.';
+      return top + `<div style="display:flex;justify-content:center;margin:12px 0"><button class="buzz ${at >= 0 ? 'done' : ''}" id="buzz" ${open && at < 0 ? '' : 'disabled'}>${at >= 0 ? ordinal(at + 1) : 'Buzz'}</button></div><p class="center" style="font-size:18px;font-weight:600;margin:0">${esc(msg)}</p>`;
+    }
+    // loud
+    return top + (rev ? resultCard : '<div class="result bad"><div class="big">Shout it out!</div><p class="muted" style="margin:6px 0 0">This one’s out loud. The quizmaster will award the points.</p></div>');
+  }
+
+  function boardView() {
+    const r = ranked(S.players, S.scores), me = r.find((p) => p.id === S.me);
+    return `<div class="wait"><div class="eyebrow" style="font-size:15px">LEADERBOARD ON THE TV</div><div class="big" style="font-size:44px">${me ? (me.tie ? 'Joint ' : '') + ordinal(me.rank) : ''}</div><p class="muted" style="margin:0;font-size:17px">You have ${myScore()} points</p></div>`;
+  }
+  function endView() {
+    const r = ranked(S.players, S.scores), me = r.find((p) => p.id === S.me);
+    const won = me && me.rank === 1;
+    if (me && me.rank <= 3 && !S.celebrated.end) { S.celebrated.end = 1; setTimeout(() => confetti(document.body, 90), 50); }
+    return `<div class="wait"><div class="eyebrow" style="font-size:15px">FINAL RESULTS</div><div class="big" style="font-size:44px">${won ? (me.tie ? 'Joint winner!' : 'You won!') : me ? (me.tie ? 'Joint ' : '') + ordinal(me.rank) + ' place' : ''}</div><p class="muted" style="margin:0;font-size:17px">${myScore()} points. Merry Christmas!</p></div>`;
+  }
+
+  function bind(g, c) {
+    const sw = document.getElementById('swap');
+    if (sw) sw.onclick = () => { S.me = null; S.picked = null; store('bdq-me-' + S.game.id); render(true); };
+    app.querySelectorAll('[data-choice]').forEach((b) => (b.onclick = () => send({ choice: b.dataset.choice }, b.dataset.choice)));
+    const sendBtn = document.getElementById('send');
+    if (sendBtn) sendBtn.onclick = () => { const t = document.getElementById('ta').value.trim(); if (!t) return toast('Type an answer first'); send({ text: t }, t); };
+    const buzz = document.getElementById('buzz');
+    if (buzz) buzz.onclick = async () => {
+      buzz.disabled = true;
+      if (navigator.vibrate) navigator.vibrate(60);
+      try { await DB.insert('buzzes', { game_id: g.id, question_id: c.id, player_id: S.me }, { returning: false }); }
+      catch (e) { toast(e.message.includes('row-level') ? 'Too late, buzzers are closed' : e.message); buzz.disabled = false; }
+    };
+    // celebrate my correct answer once
+    if (g.phase === 'reveal' && myQ(c.id) > 0 && !S.celebrated[c.id]) { S.celebrated[c.id] = 1; confetti(document.body, 60); }
+    if (c.type === 'buzzer' && g.phase === 'open') {
+      const first = S.buzzes.find((b) => b.question_id === c.id);
+      if (first && first.player_id === S.me && !S.celebrated['b' + c.id]) { S.celebrated['b' + c.id] = 1; confetti(document.body, 50); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+    }
+  }
+
+  async function send(payload, shownAs) {
+    const c = S.game.current;
+    const prev = S.sent[c.id];
+    S.sent[c.id] = shownAs; delete S.draft[c.id]; render(true);
+    try { await DB.insert('answers', Object.assign({ game_id: S.game.id, question_id: c.id, player_id: S.me }, payload), { returning: false }); }
+    catch (e) { S.sent[c.id] = prev; render(true); toast(e.message.includes('row-level') ? 'Too late, that question has closed' : e.message); }
+  }
+
+  function timer() {
+    const c = S.game && S.game.current, tb = document.getElementById('tb'), tl = document.getElementById('tl');
+    if (!tb) return;
+    if (!c || !c.seconds) { tb.parentElement.parentElement.style.visibility = 'hidden'; return; }
+    const left = S.game.phase === 'open' ? Math.max(0, c.seconds - (Date.now() - new Date(c.opened_at)) / 1000) : 0;
+    tb.style.width = (100 * left / c.seconds) + '%';
+    tb.style.background = left < 5 ? '#FF4D5E' : '';
+    tl.textContent = Math.ceil(left) + 's';
+  }
+  setInterval(timer, 250);
+
+  const code = qs('code');
+  if (code) join(code); else askCode();
+})();
