@@ -62,14 +62,52 @@
     const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id) : null;
     if (firstB && S.lastBuzz !== undefined && S.lastBuzz !== firstB.id) buzzer();
     S.lastBuzz = firstB ? firstB.id : null;
+    // Correct chime and wrong-answer sound when you judge a buzzer answer
+    if (c.type === 'buzzer' && c.id) {
+      const won = S.scores.filter((x) => x.question_id === c.id && x.delta > 0).length;
+      const wrongN = (c.wrong || []).length;
+      const was = S.judged && S.judged.q === c.id ? S.judged : null;
+      if (was && won > was.won) chime();
+      if (was && wrongN > was.wrong) wrongSound();
+      S.judged = { q: c.id, won, wrong: wrongN };
+    }
     tick();
+  }
+
+  function audio() {
+    const ctx = S.ctx;
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(ctx, f, type, start, len, vol, slideTo) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, start);
+    if (slideTo) o.frequency.linearRampToValueAtTime(slideTo, start + len);
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + len + 0.05);
+  }
+  function chime() {
+    window.__bdqChimes = (window.__bdqChimes || 0) + 1;
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(ctx, f, 'triangle', t + i * 0.09, 0.6, 0.22); tone(ctx, f * 2, 'sine', t + i * 0.09, 0.35, 0.05); });
+  }
+  function wrongSound() {
+    window.__bdqWrongs = (window.__bdqWrongs || 0) + 1;
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(ctx, 311, 'sawtooth', t, 0.28, 0.12, 294);
+    tone(ctx, 233, 'sawtooth', t + 0.3, 0.6, 0.14, 196);
+    tone(ctx, 155, 'triangle', t + 0.3, 0.6, 0.12, 131);
   }
 
   function buzzer() {
     window.__bdqBuzzes = (window.__bdqBuzzes || 0) + 1;
-    const ctx = S.ctx;
+    const ctx = audio();
     if (!ctx) return;
-    if (ctx.state === 'suspended') ctx.resume();
     const t = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 2200;
     out.gain.setValueAtTime(0, t);
