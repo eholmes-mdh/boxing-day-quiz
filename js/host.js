@@ -133,18 +133,25 @@
     }, q.type === 'hum' ? { type: 'buzzer', mode: 'hum', hummer: hummerFor(q), secret: q.answer } : {}, extra || {});
   }
   // Who hums: your pick, otherwise take turns through the players
+  // Who hums: your pick if you made one, otherwise a fair random pick when the question opens
+  const manualHummer = (q) => { const id = ((S.game.settings || {}).hummers || {})[q.id]; return id && S.players.find((p) => p.id === id) ? id : null; };
   function hummerFor(q) {
-    const pick = (S.game.settings || {}).hummers || {};
-    if (pick[q.id] && S.players.find((p) => p.id === pick[q.id])) return pick[q.id];
-    if (!S.players.length) return null;
-    const hums = S.questions.filter((x) => x.type === 'hum');
-    return S.players[hums.findIndex((x) => x.id === q.id) % S.players.length].id;
+    const c = S.game.current;
+    return manualHummer(q) || (c && c.id === q.id ? c.hummer : null);
+  }
+  function pickHummer() {
+    let done = ((S.game.settings || {}).hummed || []).filter((id) => S.players.find((p) => p.id === id));
+    let pool = S.players.filter((p) => !done.includes(p.id));
+    if (!pool.length) { done = []; pool = S.players.slice(); }
+    const pid = pool[Math.floor(Math.random() * pool.length)].id;
+    return { pid, hummed: [...done, pid] };
   }
   async function setHummer(q, pid) {
-    const hummers = Object.assign({}, (S.game.settings || {}).hummers, { [q.id]: pid });
+    const hummers = Object.assign({}, (S.game.settings || {}).hummers);
+    if (pid) hummers[q.id] = pid; else delete hummers[q.id];
     const patch = { settings: settings({ hummers }) };
     const c = S.game.current;
-    if (c && c.id === q.id) patch.current = Object.assign({}, c, { hummer: pid });
+    if (c && c.id === q.id && pid) patch.current = Object.assign({}, c, { hummer: pid, spin: false });
     await setGame(patch); renderRun();
   }
   const settings = (patch) => Object.assign({}, S.game.settings || {}, patch);
@@ -158,7 +165,15 @@
     const q = qAt(i);
     const at = new Date().toISOString();
     S.lockSent = null;
-    await setGame({ phase: 'open', settings: settings({ pos: i, opened: Object.assign({}, (S.game.settings || {}).opened, { [q.id]: at }) }), current: publicCopy(q, { opened_at: at }) });
+    const extra = { opened_at: at }, more = {};
+    if (q.type === 'hum') {
+      if (!S.players.length) return toast('Add players first');
+      const manual = manualHummer(q), c = S.game.current;
+      if (manual) Object.assign(extra, { hummer: manual, spin: false });
+      else if (c && c.id === q.id && c.hummer) Object.assign(extra, { hummer: c.hummer, spin: false });
+      else { const r = pickHummer(); Object.assign(extra, { hummer: r.pid, spin: true }); more.hummed = r.hummed; }
+    }
+    await setGame({ phase: 'open', settings: settings(Object.assign({ pos: i, opened: Object.assign({}, (S.game.settings || {}).opened, { [q.id]: at }) }, more)), current: publicCopy(q, extra) });
     renderRun();
   }
   async function restartQ() {
@@ -255,7 +270,7 @@
       <div class="panel stack">
         <div class="row"><span class="phase ${ph}"><i></i>${PHASES[ph] || ph}</span><span class="muted small">Round ${q.round} · ${esc(q.round_name)} · Question ${n} of ${r.length}</span><span class="grow"></span><span class="timer" id="timer"></span></div>
         <div class="qtext">${esc(q.text)}</div>
-        ${q.type === 'hum' ? `<div class="row"><label for="hummer" style="margin:0">Who hums?</label><select id="hummer" style="max-width:260px;min-height:40px">${S.players.map((p) => `<option value="${p.id}" ${hummerFor(q) === p.id ? 'selected' : ''}>${esc(shown(p))}</option>`).join('')}</select><span class="small muted">Only their phone shows the song. They get ${Math.round(q.points / 2)} points if someone guesses it.</span></div>` : ''}
+        ${q.type === 'hum' ? `<div class="row"><label for="hummer" style="margin:0">Who hums?</label><select id="hummer" style="max-width:280px;min-height:40px"><option value="" ${manualHummer(q) ? '' : 'selected'}>${hummerFor(q) && !manualHummer(q) ? 'Random: ' + esc(shown(S.players.find((p) => p.id === hummerFor(q)))) : 'Random, spun on the TV'}</option>${S.players.map((p) => `<option value="${p.id}" ${manualHummer(q) === p.id ? 'selected' : ''}>${esc(shown(p))}</option>`).join('')}</select><span class="small muted">${((S.game.settings || {}).hummed || []).length % Math.max(1, S.players.length)} of ${S.players.length} have had a turn this cycle. The hummer gets ${Math.round(q.points / 2)} points if someone guesses it.</span></div>` : ''}
         ${opts}
         <div class="answer"><span class="tag">Only you see this</span>Answer: <b>${esc(q.type === 'choice' ? (q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '')) : (q.answer || '—'))}</b> · ${TYPES[q.type]} · ${q.points} pts${['choice', 'text'].includes(q.type) ? ' · ' + q.seconds + 's' : ''}</div>
         ${q.notes ? `<div class="small muted">Note: ${esc(q.notes)}</div>` : ''}

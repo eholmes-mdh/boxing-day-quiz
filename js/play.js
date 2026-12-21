@@ -136,6 +136,11 @@
       return top + `<div><label for="ta">${sent ? 'Change your answer' : 'Your answer'}</label><textarea id="ta" rows="2" maxlength="140" placeholder="Type here">${esc(S.draft[c.id] != null ? S.draft[c.id] : sent || '')}</textarea></div>
         <button class="btn gold" id="send" style="min-height:54px;font-size:18px">${sent ? 'Update answer' : 'Send answer'}</button>${sent ? `<p class="center muted" style="margin:0">Sent: “${esc(sent)}”</p>` : ''}`;
     }
+    const spinLeft = c.mode === 'hum' && c.spin && open ? UI.SPIN_MS - (Date.now() - new Date(c.opened_at)) : 0;
+    if (spinLeft > 0) {
+      clearTimeout(S.spinTimer); S.spinTimer = setTimeout(() => render(true), spinLeft + 150);
+      return `<div class="muted" style="font-size:14px;font-weight:600">Round ${c.round} · Question ${c.n} of ${c.of}</div><div class="wait"><div class="eyebrow" style="font-size:15px">HUM IT</div><div class="big" style="font-size:32px">Picking a hummer…</div><p class="muted" style="margin:0">Watch the TV!</p></div>`;
+    }
     if (c.type === 'buzzer' && c.mode === 'hum' && c.hummer === S.me) {
       if (rev) return top + (mine > 0 ? `<div class="result good"><div class="big" style="font-size:30px">Great humming! +${mine}</div><p style="margin:8px 0 0;color:var(--soft)">Someone guessed <b style="color:var(--ink)">${esc(c.secret || '')}</b></p></div>` : `<div class="result bad"><div class="big" style="font-size:28px">Nobody got it!</div><p style="margin:8px 0 0;color:var(--soft)">It was <b style="color:var(--ink)">${esc(c.secret || '')}</b></p></div>`);
       return `<div class="muted" style="font-size:14px;font-weight:600">Round ${c.round} · Question ${c.n} of ${c.of}</div>

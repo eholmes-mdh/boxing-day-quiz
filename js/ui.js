@@ -141,5 +141,6 @@
 
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
-  window.UI = { esc, ICONS, ICON_NAMES, iconTile, avatar, shown, HOLLY, garland, confetti, totals, ranked, ordinal, awards, qs, joinUrl, tvUrl, gameByCode, shrinkImage, debounce };
+  const SPIN_MS = 5200;
+  window.UI = { SPIN_MS, esc, ICONS, ICON_NAMES, iconTile, avatar, shown, HOLLY, garland, confetti, totals, ranked, ordinal, awards, qs, joinUrl, tvUrl, gameByCode, shrinkImage, debounce };
 })();

@@ -58,6 +58,7 @@
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
     if (g.phase === 'board' && was !== 'board') { const top = stage.querySelector('.sp'); if (top) confetti(stage, 50); }
     playClip(false);
+    if (c.mode === 'hum' && c.spin && g.phase === 'open' && stage.querySelector('#spin-av')) spin(c);
     // Game-show buzzer on the TV when the first person buzzes in (and again if you clear buzzes)
     const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id && b.player_id !== c.hummer) : null;
     if (firstB && S.lastBuzz !== undefined && S.lastBuzz !== firstB.id) buzzer(firstB.player_id);
@@ -72,6 +73,36 @@
       S.judged = { q: c.id, won, wrong: wrongN };
     }
     tick();
+  }
+
+  // Flick through the players, slowing down, and land on the hummer
+  function spin(c) {
+    if (S.spinning === c.id) return;
+    S.spinning = c.id;
+    const left = UI.SPIN_MS - (Date.now() - new Date(c.opened_at));
+    const target = S.players.find((p) => p.id === c.hummer);
+    if (!target || left <= 300 || S.players.length < 2) { S.key = ''; return render(); }
+    const others = S.players.filter((p) => p.id !== target.id);
+    const delays = []; let d = 55, total = 0;
+    while (total + d < left - 250) { delays.push(d); total += d; d = Math.min(d * 1.13, 650); }
+    let k = 0;
+    const step = () => {
+      if (S.spinning !== c.id || !S.game.current || S.game.current.id !== c.id) return;
+      const av = stage.querySelector('#spin-av'), nm = stage.querySelector('#spin-name');
+      if (!av) return;
+      const last = k >= delays.length - 1;
+      const p = last ? target : others[(k * 7 + 3) % others.length];
+      av.innerHTML = avatar(p, 110); nm.textContent = shown(p);
+      tick(last);
+      if (last) { setTimeout(() => { S.key = ''; render(); confetti(stage, 50); }, 700); return; }
+      setTimeout(step, delays[++k]);
+    };
+    setTimeout(step, delays[0]);
+  }
+  function tick(final) {
+    const ctx = audio(); if (!ctx) return;
+    if (final) return chime();
+    tone(ctx, 1400, 'square', ctx.currentTime, 0.035, 0.04);
   }
 
   function audio() {
@@ -236,11 +267,12 @@
       const order = S.buzzes.filter((b) => b.question_id === c.id && b.player_id !== c.hummer).filter((b) => !seen.has(b.player_id) && seen.add(b.player_id));
       const wrong = new Set(c.wrong || []), got = scorers(c);
       const hp = c.mode === 'hum' && S.players.find((p) => p.id === c.hummer);
+      const spinning = c.mode === 'hum' && c.spin && g.phase === 'open' && Date.now() - new Date(c.opened_at) < UI.SPIN_MS;
       const first = order.find((b) => !wrong.has(b.player_id));
       const fp = first && S.players.find((p) => p.id === first.player_id);
-      body = rev ? answerCard : fp ? `<div class="big-card row" style="gap:24px;animation:pop .35s ease-out;border-color:${got[fp.id] > 0 ? 'var(--green)' : 'rgba(255,255,255,.12)'}">${avatar(fp, 96)}<div class="grow"><div class="eyebrow" style="font-size:15px">${got[fp.id] > 0 ? 'CORRECT!' : 'BUZZED FIRST'}</div><div class="q" style="font-size:44px">${esc(shown(fp))}</div></div>
+      body = rev ? answerCard : spinning ? `<div class="big-card row" style="gap:28px"><div id="spin-av">${avatar(S.players[0], 110)}</div><div class="grow"><div class="eyebrow" style="font-size:15px">PICKING A HUMMER…</div><div class="q" id="spin-name" style="font-size:50px">${esc(shown(S.players[0]))}</div><div class="muted" style="font-size:20px;margin-top:4px">Everyone gets a turn</div></div></div>` : fp ? `<div class="big-card row" style="gap:24px;animation:pop .35s ease-out;border-color:${got[fp.id] > 0 ? 'var(--green)' : 'rgba(255,255,255,.12)'}">${avatar(fp, 96)}<div class="grow"><div class="eyebrow" style="font-size:15px">${got[fp.id] > 0 ? 'CORRECT!' : 'BUZZED FIRST'}</div><div class="q" style="font-size:44px">${esc(shown(fp))}</div></div>
           <div class="ppl" style="gap:8px">${order.filter((b) => b !== first).map((b) => { const p = S.players.find((x) => x.id === b.player_id); return p ? `<div class="pp" style="opacity:${wrong.has(p.id) ? .3 : 1}">${avatar(p, 44)}</div>` : ''; }).join('')}</div></div>`
-        : hp ? `<div class="big-card row" style="gap:28px;animation:pop .35s ease-out">${avatar(hp, 110)}<div class="grow"><div class="eyebrow" style="font-size:15px">NOW HUMMING</div><div class="q" style="font-size:50px">${esc(shown(hp))}</div><div class="muted" style="font-size:20px;margin-top:4px">${g.phase === 'open' ? 'Know the song? Buzz in on your phone!' : 'Buzzers closed'}</div></div></div>`
+        : hp ? `<div class="big-card row" style="gap:28px;animation:pop .35s ease-out">${avatar(hp, 110)}<div class="grow"><div class="eyebrow" style="font-size:15px">NOW HUMMING</div><div class="q" style="font-size:50px">${esc(shown(hp))}</div><div class="muted" style="font-size:20px;margin-top:4px">${g.phase === 'open' ? 'Know it? Buzz in on your phone!' : 'Buzzers closed'}</div></div></div>`
         : `<div class="big-card" style="text-align:center"><div class="q" style="font-size:40px;color:var(--gold)">${g.phase === 'open' ? 'Buzz in on your phone!' : 'Buzzers closed'}</div><div class="muted" style="font-size:20px;margin-top:6px">First to buzz answers out loud</div></div>`;
     } else if (c.type === 'loud') {
       body = rev ? answerCard : `<div class="big-card" style="text-align:center"><div class="q" style="font-size:40px;color:var(--gold)">Shout it out!</div><div class="muted" style="font-size:20px;margin-top:6px">Answer out loud. The quizmaster’s word is final.</div></div>`;
