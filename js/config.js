@@ -1,7 +1,7 @@
-// Fill these in from Supabase: Project Settings > API.
-// The anon key is designed to be public; the database rules in supabase/schema.sql keep answers safe.
-// Leave both empty to run in demo mode (everything stays in this browser, tabs sync with each other).
+// Supabase connection (Project Settings > API keys).
+// The publishable key is designed to be public; the database rules in supabase/schema.sql keep answers safe.
+// Clear both values to run in demo mode (everything stays in one browser).
 window.BDQ_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://wvicjjbyivyubsgeyizb.supabase.co',
+  supabaseAnonKey: 'sb_publishable_yiJ7dLYYLCt8Sabs6bSRhw_rlwUM20c'
 };
