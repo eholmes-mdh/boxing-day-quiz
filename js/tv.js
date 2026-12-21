@@ -47,7 +47,7 @@
 
   function render() {
     const g = S.game, c = g.current || {};
-    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
+    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
     if (key === S.key) return;
     S.key = key;
     const was = S.phase, wasQ = S.qid;
@@ -155,6 +155,14 @@
   }
   const baubles = (w) => `<svg aria-hidden="true" width="500" height="720" viewBox="0 0 500 720" style="position:absolute;right:${w || 30}px;top:0;pointer-events:none">${bauble('b1', 300, 410, 150, '#FF7083', '#C4142F', '#4D0613', 0)}${bauble('b2', 110, 260, 64, '#FFE7A3', '#D9A230', '#6B4710', -1.5)}${bauble('b3', 440, 190, 54, '#6FE3B0', '#14865A', '#063A26', -3)}</svg>`;
 
+  // Quizmaster photo on the splash, in a spotlight with two small baubles
+  function hostArt() {
+    const small = `<svg aria-hidden="true" width="560" height="720" viewBox="0 0 560 720" style="position:absolute;right:0;top:0;pointer-events:none">${bauble('b2', 70, 250, 58, '#FFE7A3', '#D9A230', '#6B4710', -1.5)}${bauble('b3', 500, 170, 48, '#6FE3B0', '#14865A', '#063A26', -3)}</svg>`;
+    return `<div aria-hidden="true" style="position:absolute;right:20px;bottom:0;width:560px;height:720px;pointer-events:none;background:radial-gradient(220px 520px at 50% 62%,rgba(246,196,83,.20),transparent 70%)"></div>${small}
+      <img src="img/host.webp" alt="Your quizmaster" style="position:absolute;right:60px;bottom:0;height:640px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
+      <div style="position:absolute;right:${60 + 488 / 2}px;transform:translateX(50%);bottom:34px;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:var(--gold-ink);font:700 18px Inter,sans-serif;display:flex;align-items:center;letter-spacing:.04em;white-space:nowrap">YOUR QUIZMASTER</div>`;
+  }
+
   function qr(url) {
     if (!window.qrcode) return '';
     const q = qrcode(0, 'M'); q.addData(url); q.make();
@@ -165,14 +173,15 @@
   function lobby(g) {
     const url = joinUrl(g.code);
     const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    return `${glow('radial-gradient(760px 620px at 78% 55%,#2A0D18 0%,transparent 70%),radial-gradient(900px 600px at 10% 10%,#1B5E3C 0%,#090C17 70%)')}${baubles()}
+    const showHost = (g.settings || {}).host_photo !== false;
+    return `${glow('radial-gradient(760px 620px at 78% 55%,#2A0D18 0%,transparent 70%),radial-gradient(900px 600px at 10% 10%,#1B5E3C 0%,#090C17 70%)')}${showHost ? hostArt() : baubles()}
       <div class="scr" style="padding:92px 64px 52px">
-        <div style="max-width:700px;display:flex;flex-direction:column;gap:18px">
+        <div style="max-width:${showHost ? 620 : 700}px;display:flex;flex-direction:column;gap:18px">
           <div class="row" style="font-size:18px;font-weight:600;color:var(--gold);gap:10px">${HOLLY}${esc(date)}</div>
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
           ${g.subtitle ? `<div style="font-size:22px;color:var(--soft)">${esc(g.subtitle)}</div>` : ''}
         </div>
-        <div style="margin-top:auto;display:flex;align-items:flex-end;gap:26px;max-width:820px">
+        <div style="margin-top:auto;display:flex;align-items:flex-end;gap:26px;max-width:${showHost ? 640 : 820}px">
           <div style="display:flex;gap:18px;align-items:center;border-radius:22px;padding:16px 22px 16px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">
             ${window.qrcode ? `<div style="width:128px;height:128px;border-radius:12px;background:#fff;padding:6px;flex:none">${qr(url)}</div>` : ''}
             <div><div style="font-size:15px;font-weight:600;color:var(--soft)">${window.qrcode ? 'Scan to play, or enter code' : 'Join on your phone with code'}</div><div class="q" style="font-weight:800;font-size:46px;letter-spacing:.14em;color:var(--gold);line-height:1.15">${esc(g.code)}</div></div>

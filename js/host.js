@@ -525,6 +525,7 @@
       <div class="panel stack"><h2 style="font-size:22px">This quiz</h2>
         <div><label for="s-title">Title</label><input id="s-title" type="text" value="${esc(g.title)}"></div>
         <div><label for="s-sub">Line under the title</label><input id="s-sub" type="text" value="${esc(g.subtitle)}"></div>
+        <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-host" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).host_photo !== false ? 'checked' : ''}> Show my quizmaster photo on the TV splash screen</label>
         <div><label for="s-code">Join code</label><input id="s-code" type="text" value="${esc(g.code)}" style="text-transform:uppercase;max-width:220px"></div>
         <div><button class="btn gold" id="s-save">Save</button></div></div>
       <div class="panel stack"><h2 style="font-size:22px">Links</h2>
@@ -540,7 +541,7 @@
     $('#s-save').onclick = () => safe(async () => {
       const code = $('#s-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 3) return toast('Use a code of at least 3 letters');
-      await setGame({ title: $('#s-title').value.trim() || 'The Boxing Day Quiz', subtitle: $('#s-sub').value.trim(), code });
+      await setGame({ title: $('#s-title').value.trim() || 'The Boxing Day Quiz', subtitle: $('#s-sub').value.trim(), code, settings: settings({ host_photo: $('#s-host').checked }) });
       toast('Saved'); renderShell();
     });
     $('#main').querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied'), () => toast('Copy failed'))));
