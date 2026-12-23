@@ -707,7 +707,14 @@
       <div class="panel stack"><h2 style="font-size:22px">Start again</h2><p class="small muted" style="margin:0">Clears all scores, answers and buzzes and goes back to the splash screen. Players and questions stay.</p><button class="btn red" id="s-reset">Reset scores</button></div>
       <div class="panel stack"><h2 style="font-size:22px">Other quizzes</h2>
         <select id="s-game" aria-label="Choose quiz">${S.games.map((x) => `<option value="${x.id}" ${x.id === g.id ? 'selected' : ''}>${esc(x.title)} (${esc(x.code)})</option>`).join('')}</select>
-        <button class="btn" id="s-new">New quiz</button></div>
+        <button class="btn" id="s-new">New quiz</button>
+        <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px" class="stack">
+          <label for="s-delpick">Delete a quiz</label>
+          <select id="s-delpick">${S.games.map((x) => `<option value="${x.id}">${esc(x.title)} (${esc(x.code)})${x.id === g.id ? ' · open now' : ''}</option>`).join('')}</select>
+          <button class="btn danger" id="s-del" ${S.games.length < 2 ? 'disabled title="You need at least one quiz. Make a new one first."' : ''}>Delete this quiz…</button>
+          ${S.games.length < 2 ? '<div class="small muted">This is your only quiz, so it can’t be deleted. Make a new one first.</div>' : ''}
+          <div id="s-delbox"></div>
+        </div></div>
       ${DB.mode === 'live' ? '<div class="panel"><button class="btn" id="s-out">Sign out</button></div>' : ''}
     </div></div>`;
     ['theme', 'tick'].forEach((k) => {
@@ -746,6 +753,36 @@
     });
     $('#s-game').onchange = (e) => safe(() => useGame(S.games.find((x) => x.id === e.target.value)));
     $('#s-new').onclick = () => safe(async () => { const ng = await createGame(); S.games.push(ng); S.tab = 'players'; await useGame(ng); });
+    // deleting is two steps: a warning, then typing the quiz's join code exactly
+    $('#s-del').onclick = () => {
+      const victim = S.games.find((x) => x.id === $('#s-delpick').value);
+      if (!victim || S.games.length < 2) return;
+      const box = $('#s-delbox');
+      box.innerHTML = `<div class="panel stack" style="border:2px solid #E5384F;background:rgba(229,56,79,.08)">
+        <div style="font-weight:800;color:#FB7185">Step 1 of 2: are you sure?</div>
+        <div>This permanently deletes <b>${esc(victim.title)} (${esc(victim.code)})</b>, with all its players, questions, answers and scores. It can’t be undone.</div>
+        <div class="row"><button class="btn" id="s-del-no">No, keep it</button><button class="btn danger" id="s-del-yes1">Yes, continue</button></div></div>`;
+      $('#s-del-no').onclick = () => { box.innerHTML = ''; };
+      $('#s-del-yes1').onclick = () => {
+        box.innerHTML = `<div class="panel stack" style="border:2px solid #E5384F;background:rgba(229,56,79,.08)">
+          <div style="font-weight:800;color:#FB7185">Step 2 of 2: type the join code to confirm</div>
+          <div>Type <b style="letter-spacing:.1em">${esc(victim.code)}</b> below to delete <b>${esc(victim.title)}</b> forever.</div>
+          <input id="s-del-code" type="text" autocomplete="off" spellcheck="false" aria-label="Type the join code to confirm" style="text-transform:uppercase;letter-spacing:.1em">
+          <div class="row"><button class="btn" id="s-del-no2">Cancel</button><button class="btn red" id="s-del-yes2" disabled>Delete forever</button></div></div>`;
+        const inp = $('#s-del-code'), go = $('#s-del-yes2');
+        inp.focus();
+        inp.oninput = () => { go.disabled = inp.value.trim().toUpperCase() !== String(victim.code).toUpperCase(); };
+        $('#s-del-no2').onclick = () => { box.innerHTML = ''; };
+        go.onclick = () => safe(async () => {
+          if (inp.value.trim().toUpperCase() !== String(victim.code).toUpperCase()) return toast('The code didn’t match. Nothing was deleted.');
+          go.disabled = true;
+          await DB.remove('games', { id: victim.id });
+          S.games = S.games.filter((x) => x.id !== victim.id);
+          toast(`Deleted ${victim.title} (${victim.code})`);
+          if (victim.id === S.game.id) await useGame(S.games[0]); else renderSettings();
+        });
+      };
+    };
     if ($('#s-out')) $('#s-out').onclick = () => safe(async () => { await DB.auth.signOut(); location.reload(); });
   }
 
