@@ -680,6 +680,9 @@
         <div><label for="s-title">Title</label><input id="s-title" type="text" value="${esc(g.title)}"></div>
         <div><label for="s-sub">Line under the title</label><input id="s-sub" type="text" value="${esc(g.subtitle)}"></div>
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-host" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).host_photo !== false ? 'checked' : ''}> Show my title artwork and cartoon on the TV splash screen</label>
+        <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-music" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).music !== false ? 'checked' : ''}> Play the theme tune on the TV splash screen</label>
+        <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-ticks" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).ticks !== false ? 'checked' : ''}> Tick-tock while the question timer runs</label>
+        <div><label for="s-vol">Theme tune volume</label><select id="s-vol">${[['0.25', 'Quiet'], ['0.5', 'Medium'], ['0.8', 'Loud']].map(([v, l]) => `<option value="${v}" ${String((g.settings || {}).music_volume == null ? 0.5 : g.settings.music_volume) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div><label for="s-qmname">Your name under your snapshot on Meet the players</label><input id="s-qmname" type="text" maxlength="30" value="${esc((g.settings || {}).host_name || 'Quizmaster')}" placeholder="Quizmaster"></div>
         <div><label for="s-label">Label under the quizmaster on the TV</label><input id="s-label" type="text" maxlength="40" value="${esc((g.settings || {}).host_label == null ? 'YOUR QUIZMASTERS' : g.settings.host_label)}" placeholder="Leave empty to hide the label"></div>
         <div><label for="s-code">Join code</label><input id="s-code" type="text" value="${esc(g.code)}" style="text-transform:uppercase;max-width:220px"></div>
@@ -697,7 +700,7 @@
     $('#s-save').onclick = () => safe(async () => {
       const code = $('#s-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 3) return toast('Use a code of at least 3 letters');
-      await setGame({ title: $('#s-title').value.trim() || 'The Boxing Day Quiz', subtitle: $('#s-sub').value.trim(), code, settings: settings({ host_photo: $('#s-host').checked, host_label: $('#s-label').value.trim(), host_name: $('#s-qmname').value.trim() || 'Quizmaster' }) });
+      await setGame({ title: $('#s-title').value.trim() || 'The Boxing Day Quiz', subtitle: $('#s-sub').value.trim(), code, settings: settings({ host_photo: $('#s-host').checked, host_label: $('#s-label').value.trim(), host_name: $('#s-qmname').value.trim() || 'Quizmaster', music: $('#s-music').checked, ticks: $('#s-ticks').checked, music_volume: parseFloat($('#s-vol').value) }) });
       toast('Saved'); renderShell();
     });
     $('#main').querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied'), () => toast('Copy failed'))));

@@ -171,6 +171,31 @@
     }
     const wave = stage.querySelector('.wave');
     if (wave) wave.classList.toggle('paused', clip.paused);
+    soundtrack(ring, c);
+  }
+
+  // theme tune on the splash screen, tick-tock while a question's timer runs
+  function soundtrack(ring, c) {
+    if (!S.ctx || !S.game) return;
+    const set = S.game.settings || {}, ph = S.game.phase;
+    const wantMusic = ph === 'lobby' && set.music !== false;
+    if (wantMusic && !MUSIC.playing()) MUSIC.start(S.ctx, set.music_volume == null ? 0.5 : set.music_volume);
+    if (!wantMusic && MUSIC.playing()) MUSIC.stop();
+    const vol = set.music_volume == null ? 0.5 : set.music_volume;
+    if (wantMusic && MUSIC.playing() && S.vol != null && S.vol !== vol) MUSIC.stop();
+    S.vol = vol;
+    if (ph === 'open' && ring && c && c.seconds && set.ticks !== false) {
+      // schedule each tick on the audio clock exactly as the countdown crosses a whole second
+      const left = c.seconds - (Date.now() - new Date(c.opened_at)) / 1000;
+      if (S.clockQ !== c.id) { S.clockQ = c.id; S.clockSec = null; }
+      if (left < -0.5) return;
+      const nextSec = Math.max(0, Math.ceil(left) - 1), wait = left - nextSec;
+      if (wait <= 0.3 && S.clockSec !== nextSec && nextSec < c.seconds) {
+        S.clockSec = nextSec;
+        if (nextSec > 0) MUSIC.clock(S.ctx, nextSec, nextSec <= 5, Math.max(0, wait));
+        else MUSIC.timeUp(S.ctx, Math.max(0, wait));
+      }
+    } else if (ph !== 'open') S.clockQ = null;
   }
 
   // ---------- pieces ----------
