@@ -600,10 +600,22 @@
     const rows = [];
     pack.rounds.forEach((r, ri) => r.questions.forEach((q, qi) => rows.push({
       game_id: S.game.id, round: offset + ri + 1, round_name: r.name, idx: qi, type: q.type || r.type || 'choice', text: q.text,
-      options: q.options || [], answer: q.answer, media_url: null, media_type: null, seconds: q.seconds || r.seconds || 20, points: q.points || r.points || 10, notes: q.notes || null
+      options: q.options || [], answer: q.answer, media_url: null, media_type: null, seconds: q.seconds || r.seconds || 20, points: q.points || r.points || 10, notes: q.notes || null,
+      _media: q.image || q.audio || null
     })));
+    // pictures and sound clips travel inside the pack; upload them first
+    const withMedia = rows.filter((r) => r._media && /^data:(image|audio)\//.test(r._media));
+    if (withMedia.length) toast('Uploading ' + withMedia.length + (withMedia.length === 1 ? ' file…' : ' files…'));
+    for (const r of withMedia) {
+      const blob = await (await fetch(r._media)).blob();
+      const kind = blob.type.startsWith('audio/') ? 'audio' : 'image';
+      const ext = (blob.type.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
+      r.media_url = await DB.upload(new File([blob], 'question.' + ext, { type: blob.type }));
+      r.media_type = kind;
+    }
+    rows.forEach((r) => delete r._media);
     await DB.insert('questions', rows);
-    toast(rows.length + ' starter questions added');
+    toast(rows.length + (rows.length === 1 ? ' question added' : ' questions added'));
   }
 
   // ---------- stats ----------
