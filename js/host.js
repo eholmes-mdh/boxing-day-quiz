@@ -691,8 +691,9 @@
         ${audioRow('theme', 'Theme tune', 'Built-in festive tune', 'An MP3 or similar. It loops on the TV splash screen, audio only.')}
         ${audioRow('tick', 'Tick-tock sound', 'Built-in tick-tock', 'Loops while a question’s timer runs, and stops when time is up or you lock answers.')}
         <div><label for="s-vol">Theme tune volume</label><select id="s-vol">${[['0.25', 'Quiet'], ['0.5', 'Medium'], ['0.8', 'Loud']].map(([v, l]) => `<option value="${v}" ${String((g.settings || {}).music_volume == null ? 0.5 : g.settings.music_volume) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div><label for="s-qmname">Your name under your snapshot on Meet the players</label><input id="s-qmname" type="text" maxlength="30" value="${esc((g.settings || {}).host_name || 'Quizmaster')}" placeholder="Quizmaster"></div>
-        <div><label for="s-label">Label under the quizmaster on the TV</label><input id="s-label" type="text" maxlength="40" value="${esc((g.settings || {}).host_label == null ? 'YOUR QUIZMASTERS' : g.settings.host_label)}" placeholder="Leave empty to hide the label"></div>
+        <div><label for="s-qmname">Your name on the TV (splash screen and Meet the players)</label><input id="s-qmname" type="text" maxlength="30" value="${esc((g.settings || {}).host_name || 'Quizmaster')}" placeholder="Quizmaster"></div>
+        <div><label for="s-dogname">Frank’s name on the TV</label><input id="s-dogname" type="text" maxlength="20" value="${esc((g.settings || {}).cohost_name == null ? 'Frank' : g.settings.cohost_name)}" placeholder="Leave empty to hide it on the splash"></div>
+        <div><label for="s-label">Banner above your name on the splash screen</label><input id="s-label" type="text" maxlength="40" value="${esc((g.settings || {}).host_label == null ? 'YOUR QUIZMASTERS' : g.settings.host_label)}" placeholder="Leave empty to hide the label"></div>
         <div><label for="s-code">Join code</label><input id="s-code" type="text" value="${esc(g.code)}" style="text-transform:uppercase;max-width:220px"></div>
         <div><button class="btn gold" id="s-save">Save</button></div></div>
       <div class="panel stack"><h2 style="font-size:22px">Links</h2>
@@ -729,7 +730,7 @@
     $('#s-save').onclick = () => safe(async () => {
       const code = $('#s-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 3) return toast('Use a code of at least 3 letters');
-      await setGame({ title: $('#s-title').value.trim() || 'The Boxing Day Quiz', subtitle: $('#s-sub').value.trim(), code, settings: settings({ host_photo: $('#s-host').checked, host_label: $('#s-label').value.trim(), host_name: $('#s-qmname').value.trim() || 'Quizmaster', music: $('#s-music').checked, ticks: $('#s-ticks').checked, music_volume: parseFloat($('#s-vol').value) }) });
+      await setGame({ title: $('#s-title').value.trim() || 'The Boxing Day Quiz', subtitle: $('#s-sub').value.trim(), code, settings: settings({ host_photo: $('#s-host').checked, host_label: $('#s-label').value.trim(), host_name: $('#s-qmname').value.trim() || 'Quizmaster', cohost_name: $('#s-dogname').value.trim(), music: $('#s-music').checked, ticks: $('#s-ticks').checked, music_volume: parseFloat($('#s-vol').value) }) });
       toast('Saved'); renderShell();
     });
     $('#main').querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied'), () => toast('Copy failed'))));
