@@ -6,7 +6,7 @@
 <title>Quizmaster · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=42">
+<link rel="stylesheet" href="css/app.css?v=44">
 <style>
 body{min-height:100%}
 .top{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 6px;padding:12px max(16px,3vw);background:rgba(9,12,23,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -19,6 +19,8 @@ main{max-width:1280px;margin:0 auto;padding:24px max(16px,3vw) 80px}
 .cols{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
 .cols>.main{flex:999 1 560px}
 .cols>.side{flex:1 1 320px}
+@media(min-width:940px){.cols>.side.stick{position:sticky;top:calc(var(--toph,64px) + 14px);max-height:calc(100vh - var(--toph,64px) - 28px);overflow:auto;overscroll-behavior:contain}}
+.item.editing,.qrow.editing{background:rgba(246,196,83,.10);box-shadow:inset 3px 0 0 var(--gold);border-radius:12px}
 .stack{display:flex;flex-direction:column;gap:14px}
 .phase{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08)}
 .phase i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
@@ -74,12 +76,12 @@ thead th{font-size:13px;color:var(--muted);font-weight:600}
 <div id="demo" class="demo-banner hidden">Demo mode: everything stays in this browser. Open the TV and phone pages in other tabs to try a game. See README to go live.</div>
 <div id="app"><p style="padding:40px">Loading…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=42"></script>
-<script src="js/db.js?v=42"></script>
-<script src="js/ui.js?v=42"></script>
-<script src="js/sounds.js?v=42"></script>
-<script src="js/snow.js?v=42"></script>
-<script src="js/host.js?v=42"></script>
+<script src="js/config.js?v=44"></script>
+<script src="js/db.js?v=44"></script>
+<script src="js/ui.js?v=44"></script>
+<script src="js/sounds.js?v=44"></script>
+<script src="js/snow.js?v=44"></script>
+<script src="js/host.js?v=44"></script>
 <script>SNOWFX.start(null, { area: 16000, opacity: .45 });</script>
 </body>
 </html>

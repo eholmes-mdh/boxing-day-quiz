@@ -411,7 +411,7 @@
   function blankP() { return { id: null, name: '', nickname: '', avatar: ICON_NAMES[S.players.length % ICON_NAMES.length], photo_url: null, sound: null }; }
   function renderPlayers() {
     if (!S.pf) S.pf = blankP();
-    $('#main').innerHTML = `<div class="cols"><div class="side panel stack" id="pform"></div><div class="main stack"><h1 style="font-size:30px" id="pcount"></h1><div class="list" id="plist"></div><p class="small muted">Add or change players any time, even during the quiz.</p></div></div>`;
+    $('#main').innerHTML = `<div class="cols"><div class="side panel stack stick" id="pform"></div><div class="main stack"><h1 style="font-size:30px" id="pcount"></h1><div class="list" id="plist"></div><p class="small muted">Add or change players any time, even during the quiz.</p></div></div>`;
     renderPlayerForm(); renderPlayerList();
   }
   function renderPlayerForm() {
@@ -430,7 +430,7 @@
     $('#pform').querySelectorAll('[data-icon]').forEach((b) => (b.onclick = () => { keep(); f.avatar = b.dataset.icon; f.photo_url = null; renderPlayerForm(); }));
     $('#p-photo').onchange = (e) => safe(async () => { keep(); const file = e.target.files[0]; if (!file) return; toast('Uploading photo…'); f.photo_url = await DB.upload(await shrinkImage(file, 400)); renderPlayerForm(); });
     if ($('#p-nophoto')) $('#p-nophoto').onclick = () => { keep(); f.photo_url = null; renderPlayerForm(); };
-    if ($('#p-cancel')) $('#p-cancel').onclick = () => { S.pf = blankP(); renderPlayerForm(); };
+    if ($('#p-cancel')) $('#p-cancel').onclick = () => { S.pf = blankP(); renderPlayerForm(); clearEditing(); formDone(); };
     $('#p-save').onclick = () => safe(async () => {
       keep();
       const row = { name: f.name.trim(), nickname: f.nickname.trim() || null, avatar: f.avatar, photo_url: f.photo_url, sound: f.sound || null };
@@ -438,7 +438,9 @@
       if (f.id) await DB.update('players', { id: f.id }, row);
       else await DB.insert('players', Object.assign({ game_id: S.game.id }, row));
       toast((row.nickname || row.name) + (f.id ? ' updated' : ' added'));
+      const wasEdit = !!f.id;
       S.pf = null; S.pf = blankP(); S.pf.avatar = ICON_NAMES[(S.players.length + 1) % ICON_NAMES.length]; renderPlayerForm();
+      if (wasEdit) { clearEditing(); formDone(); }
     });
   }
   function renderPlayerList() {
@@ -446,7 +448,7 @@
     $('#pcount').textContent = S.players.length === 1 ? '1 player' : S.players.length + ' players';
     $('#plist').innerHTML = S.players.map((p) => `<div class="item">${avatar(p, 46)}<div class="grow"><div class="name" title="${esc(shown(p))}">${esc(shown(p))}</div><div class="small muted">${[p.nickname ? esc(p.name) : '', p.sound ? 'Buzzer: ' + esc(SOUNDS.name(p.sound)) : ''].filter(Boolean).join(' · ')}</div></div>
       <button class="btn small" data-edit="${p.id}">Edit</button><button class="btn small" data-del="${p.id}" aria-label="Remove ${esc(shown(p))}">Remove</button></div>`).join('') || '<p class="muted">No players yet. Add the first one.</p>';
-    $('#plist').querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => { const p = S.players.find((x) => x.id === b.dataset.edit); S.pf = Object.assign({}, p, { nickname: p.nickname || '' }); renderPlayerForm(); window.scrollTo({ top: 0 }); }));
+    $('#plist').querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => { const p = S.players.find((x) => x.id === b.dataset.edit); S.pf = Object.assign({}, p, { nickname: p.nickname || '' }); renderPlayerForm(); showForm('#pform', b); }));
     $('#plist').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => safe(async () => {
       const p = S.players.find((x) => x.id === b.dataset.del);
       if (!confirm(`Remove ${shown(p)}? Their points are removed too.`)) return;
@@ -459,9 +461,32 @@
     const lastQ = S.questions[S.questions.length - 1];
     return { id: null, round: lastQ ? lastQ.round : 1, round_name: lastQ ? lastQ.round_name : 'Round 1', type: 'choice', text: '', options: ['', '', '', ''], answer: 'A', media_url: null, media_type: null, seconds: 20, points: 10, notes: '' };
   }
+  // Bring the edit form to the user without losing their place in a long list.
+  // Side by side, the form stays pinned beside the list, so nothing scrolls.
+  // Stacked (narrow screens), jump to the form; Save or Cancel brings them back.
+  function showForm(sel, btn) {
+    const form = $(sel); if (!form) return;
+    document.querySelectorAll('.editing').forEach((e) => e.classList.remove('editing'));
+    const item = btn && btn.closest('.item, .qrow'); if (item) item.classList.add('editing');
+    S.backTo = null;
+    const beside = item && Math.abs(form.getBoundingClientRect().left - item.getBoundingClientRect().left) > 120;
+    const top = (document.querySelector('.top') || { offsetHeight: 0 }).offsetHeight;
+    document.documentElement.style.setProperty('--toph', top + 'px');
+    if (!beside) {
+      S.backTo = window.scrollY;
+      window.scrollTo({ top: form.getBoundingClientRect().top + window.scrollY - top - 12 });
+    }
+    form.scrollTop = 0;
+    const first = form.querySelector('textarea, input[type=text]'); if (first) first.focus({ preventScroll: true });
+  }
+  function clearEditing() { document.querySelectorAll('.editing').forEach((e) => e.classList.remove('editing')); }
+  function formDone() {
+    if (S.backTo != null) { const y = S.backTo; S.backTo = null; setTimeout(() => window.scrollTo({ top: y }), 30); }
+  }
+
   function renderQuestions() {
     if (!S.qf) S.qf = blankQ();
-    $('#main').innerHTML = `<div class="cols"><div class="side panel stack" id="qform"></div><div class="main stack">
+    $('#main').innerHTML = `<div class="cols"><div class="side panel stack stick" id="qform"></div><div class="main stack">
       <div class="row"><h1 style="font-size:30px" class="grow" id="qcount"></h1><button class="btn small" id="q-import">Load question pack</button><button class="btn small danger" id="q-clear">Delete all</button></div>
       <div id="qlist"></div></div></div>`;
     $('#q-import').onclick = () => safe(importStarter);
@@ -512,7 +537,7 @@
       renderQuestionForm();
     });
     if ($('#q-nomedia')) $('#q-nomedia').onclick = () => { keep(); f.media_url = null; f.media_type = null; renderQuestionForm(); };
-    if ($('#q-cancel')) $('#q-cancel').onclick = () => { S.qf = blankQ(); renderQuestionForm(); };
+    if ($('#q-cancel')) $('#q-cancel').onclick = () => { S.qf = blankQ(); renderQuestionForm(); clearEditing(); formDone(); };
     $('#q-save').onclick = () => safe(async () => {
       keep();
       if (!f.text) return toast('Write the question first');
@@ -528,7 +553,9 @@
       await Promise.all(rename.map((q) => DB.update('questions', { id: q.id }, { round_name: f.round_name })));
       toast(f.id ? 'Question saved' : 'Question added');
       const keepRound = { round: f.round, round_name: f.round_name, type: f.type, seconds: f.seconds, points: f.points };
+      const wasEdit = !!f.id;
       S.qf = Object.assign(blankQ(), keepRound); renderQuestionForm();
+      if (wasEdit) { clearEditing(); formDone(); }
     });
   }
   function renderQuestionList() {
@@ -543,7 +570,7 @@
         <button class="btn small" data-qedit="${q.id}">Edit</button><button class="btn small icon" data-qdel="${q.id}" aria-label="Delete question">✕</button></div></div>`).join('')}</div>`;
     }).join('') || '<div class="panel"><p class="muted" style="margin:0">No questions yet. Write one, or load the starter pack.</p></div>';
     const L = $('#qlist');
-    L.querySelectorAll('[data-qedit]').forEach((b) => (b.onclick = () => { const q = S.questions.find((x) => x.id === b.dataset.qedit); S.qf = JSON.parse(JSON.stringify(q)); while (S.qf.options.length < 4) S.qf.options.push(''); renderQuestionForm(); window.scrollTo({ top: 0 }); }));
+    L.querySelectorAll('[data-qedit]').forEach((b) => (b.onclick = () => { const q = S.questions.find((x) => x.id === b.dataset.qedit); S.qf = JSON.parse(JSON.stringify(q)); while (S.qf.options.length < 4) S.qf.options.push(''); renderQuestionForm(); showForm('#qform', b); }));
     L.querySelectorAll('[data-qdel]').forEach((b) => (b.onclick = () => safe(async () => { if (confirm('Delete this question?')) await DB.remove('questions', { id: b.dataset.qdel }); })));
     const move = (id, d) => safe(async () => {
       const q = S.questions.find((x) => x.id === id), list = S.questions.filter((x) => x.round === q.round);
