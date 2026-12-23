@@ -6,7 +6,7 @@
 <title>Quizmaster · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=50">
+<link rel="stylesheet" href="css/app.css?v=51">
 <style>
 body{min-height:100%}
 .top{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 6px;padding:12px max(16px,3vw);background:rgba(9,12,23,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -16,6 +16,7 @@ body{min-height:100%}
 .tabs button{border:0;background:transparent;color:var(--soft);padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px}
 .tabs button[aria-current=page]{background:var(--ink);color:var(--bg)}
 main{max-width:1280px;margin:0 auto;padding:24px max(16px,3vw) 80px}
+main.wide{max-width:none}
 .cols{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
 .cols>.main{flex:999 1 560px}
 .cols>.side{flex:1 1 320px}
@@ -76,12 +77,12 @@ thead th{font-size:13px;color:var(--muted);font-weight:600}
 <div id="demo" class="demo-banner hidden">Demo mode: everything stays in this browser. Open the TV and phone pages in other tabs to try a game. See README to go live.</div>
 <div id="app"><p style="padding:40px">Loading…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=50"></script>
-<script src="js/db.js?v=50"></script>
-<script src="js/ui.js?v=50"></script>
-<script src="js/sounds.js?v=50"></script>
-<script src="js/snow.js?v=50"></script>
-<script src="js/host.js?v=50"></script>
+<script src="js/config.js?v=51"></script>
+<script src="js/db.js?v=51"></script>
+<script src="js/ui.js?v=51"></script>
+<script src="js/sounds.js?v=51"></script>
+<script src="js/snow.js?v=51"></script>
+<script src="js/host.js?v=51"></script>
 <script>SNOWFX.start(null, { area: 16000, opacity: .45 });</script>
 </body>
 </html>

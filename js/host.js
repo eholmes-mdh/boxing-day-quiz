@@ -103,7 +103,7 @@
       <nav class="tabs" aria-label="Sections">${[['run', 'Run the quiz'], ['players', 'Players'], ['questions', 'Questions'], ['stats', 'Stats'], ['settings', 'Settings']]
         .map(([k, l]) => `<button data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
       <a class="btn small" href="${esc(tvUrl(S.game.code))}" target="_blank" rel="noopener">Open TV screen</a>
-    </div><main id="main"></main>`;
+    </div><main id="main" class="${S.tab === 'stats' ? 'wide' : ''}"></main>`;
     app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; renderShell(); }));
     ({ run: renderRun, players: renderPlayers, questions: renderQuestions, stats: renderStats, settings: renderSettings })[S.tab]();
   }
