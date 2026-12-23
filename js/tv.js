@@ -19,7 +19,7 @@
   soundBtn.style.cssText = 'position:absolute;right:24px;top:70px;z-index:6;display:none;font-size:18px;min-height:52px;padding:0 22px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
   soundBtn.onclick = () => {
     S.ctx = S.ctx || SOUNDS.ctx(); if (S.ctx && S.ctx.state !== 'running') S.ctx.resume();
-    if (S.theme && S.theme.paused && S.game.phase === 'lobby') S.theme.play().catch(() => {});
+    if (S.theme && S.theme.paused && ['lobby', 'players'].includes(S.game.phase)) S.theme.play().catch(() => {});
     S.blockedSince = null; soundBtn.style.display = 'none';
     soundtrack(stage.querySelector('.ring'), S.game.current);
   };
@@ -242,7 +242,8 @@
     if (!S.ctx || !S.game) return;
     if (S.ctx.state === 'suspended') S.ctx.resume();
     const set = S.game.settings || {}, ph = S.game.phase;
-    const wantMusic = ph === 'lobby' && set.music !== false;
+    // the theme plays on the splash and carries on through Meet the players
+    const wantMusic = (ph === 'lobby' || ph === 'players') && set.music !== false;
     const vol = set.music_volume == null ? 0.5 : set.music_volume;
     // the quizmaster's own audio file, or the built-in tune
     S.theme = ownAudio('theme');

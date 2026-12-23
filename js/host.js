@@ -691,9 +691,9 @@
         <div><label for="s-title">Title</label><input id="s-title" type="text" value="${esc(g.title)}"></div>
         <div><label for="s-sub">Line under the title</label><input id="s-sub" type="text" value="${esc(g.subtitle)}"></div>
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-host" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).host_photo !== false ? 'checked' : ''}> Show my title artwork and cartoon on the TV splash screen</label>
-        <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-music" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).music !== false ? 'checked' : ''}> Play the theme tune on the TV splash screen</label>
+        <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-music" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).music !== false ? 'checked' : ''}> Play the theme tune on the TV splash screen and Meet the players</label>
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-ticks" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).ticks !== false ? 'checked' : ''}> Tick-tock while the question timer runs</label>
-        ${audioRow('theme', 'Theme tune', 'Built-in festive tune', 'An MP3 or similar. It loops on the TV splash screen, audio only.')}
+        ${audioRow('theme', 'Theme tune', 'Built-in festive tune', 'An MP3 or similar. It loops on the TV splash screen and Meet the players, audio only.')}
         ${audioRow('tick', 'Tick-tock sound', 'Built-in tick-tock', 'Loops while a question’s timer runs, and stops when time is up or you lock answers.')}
         <div><label for="s-vol">Theme tune volume</label><select id="s-vol">${[['0.25', 'Quiet'], ['0.5', 'Medium'], ['0.8', 'Loud']].map(([v, l]) => `<option value="${v}" ${String((g.settings || {}).music_volume == null ? 0.5 : g.settings.music_volume) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div><label for="s-qmname">Your name on the TV (splash screen and Meet the players)</label><input id="s-qmname" type="text" maxlength="30" value="${esc((g.settings || {}).host_name || 'Quizmaster')}" placeholder="Quizmaster"></div>
