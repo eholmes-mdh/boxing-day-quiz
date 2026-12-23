@@ -564,7 +564,7 @@
     const rounds = [...new Set(S.questions.map((q) => q.round))];
     $('#qlist').innerHTML = rounds.map((r) => {
       const list = S.questions.filter((q) => q.round === r);
-      return `<div class="panel" style="margin-bottom:16px"><h2 style="font-size:20px">Round ${r} · ${esc(list[0].round_name)}</h2>${list.map((q, k) => `<div class="qrow"><span class="n">${k + 1}</span><div class="grow"><div>${esc(q.text)}</div>
+      return `<div class="panel" style="margin-bottom:16px"><div class="row" style="flex-wrap:nowrap"><h2 style="font-size:20px;margin:0;min-width:0" class="grow">Round ${r} · ${esc(list[0].round_name)}</h2><button class="btn small danger" data-rdel="${r}" style="flex:none">Delete round</button></div>${list.map((q, k) => `<div class="qrow"><span class="n">${k + 1}</span><div class="grow"><div>${esc(q.text)}</div>
         <div class="small muted" style="margin-top:4px"><span class="badge">${TYPES[q.type]}</span> ${q.media_type ? `<span class="badge">${q.media_type === 'audio' ? 'Sound clip' : 'Picture'}</span>` : ''} Answer: ${esc(q.type === 'choice' ? q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '') : q.answer || '—')}</div></div>
         <div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn small icon" data-up="${q.id}" aria-label="Move up" ${k === 0 ? 'disabled' : ''}>↑</button><button class="btn small icon" data-down="${q.id}" aria-label="Move down" ${k === list.length - 1 ? 'disabled' : ''}>↓</button>
         <button class="btn small" data-qedit="${q.id}">Edit</button><button class="btn small icon" data-qdel="${q.id}" aria-label="Delete question">✕</button></div></div>`).join('')}</div>`;
@@ -572,6 +572,15 @@
     const L = $('#qlist');
     L.querySelectorAll('[data-qedit]').forEach((b) => (b.onclick = () => { const q = S.questions.find((x) => x.id === b.dataset.qedit); S.qf = JSON.parse(JSON.stringify(q)); while (S.qf.options.length < 4) S.qf.options.push(''); renderQuestionForm(); showForm('#qform', b); }));
     L.querySelectorAll('[data-qdel]').forEach((b) => (b.onclick = () => safe(async () => { if (confirm('Delete this question?')) await DB.remove('questions', { id: b.dataset.qdel }); })));
+    L.querySelectorAll('[data-rdel]').forEach((b) => (b.onclick = () => safe(async () => {
+      const r = Number(b.dataset.rdel), list = S.questions.filter((q) => q.round === r);
+      if (!confirm(`Delete Round ${r} · ${list[0].round_name} and its ${list.length} ${list.length === 1 ? 'question' : 'questions'}? This can’t be undone. Points already scored are kept.`)) return;
+      await DB.remove('questions', { game_id: S.game.id, round: r });
+      // close the gap so the rounds stay numbered 1, 2, 3…
+      const later = S.questions.filter((q) => q.round > r);
+      await Promise.all(later.map((q) => DB.update('questions', { id: q.id }, { round: q.round - 1 })));
+      toast(`Round ${r} deleted`);
+    })));
     const move = (id, d) => safe(async () => {
       const q = S.questions.find((x) => x.id === id), list = S.questions.filter((x) => x.round === q.round);
       const k = list.indexOf(q), j = k + d; if (j < 0 || j >= list.length) return;
