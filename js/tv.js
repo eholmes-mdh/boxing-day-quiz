@@ -50,7 +50,7 @@
 
   function render() {
     const g = S.game, c = g.current || {};
-    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, (g.settings || {}).host_label, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
+    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, (g.settings || {}).host_label, (g.settings || {}).host_name, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
     if (key === S.key) return;
     S.key = key;
     const was = S.phase, wasQ = S.qid;
@@ -372,9 +372,9 @@
       return `<div class="snap" style="--r:${tilt}deg;left:${(rowX + col * (cw + gx) + jx).toFixed(0)}px;top:${(y0 + row * (ch + gy) + jy).toFixed(0)}px;width:${cw.toFixed(0)}px;transform:rotate(${tilt}deg);animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><span class="tape"></span><span class="ph">${avatar(p, Math.round(ph))}</span><div class="cap" style="font-size:${Math.max(10, Math.floor(Math.min(cw * 0.13, (cw - 18) / (0.66 * Math.max(1, shown(p).length)))))}px">${esc(shown(p))}</div><div class="rn">${p.nickname ? esc(p.name) : '&nbsp;'}</div></div>`;
     }).join('');
     const title = 'Meet the players';
-    const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="font-size:${name.length > 8 ? 15 : 19}px">${name}</div><div class="rn">&nbsp;</div></div>`;
+    const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="${name.length > 12 ? 'white-space:normal;overflow-wrap:anywhere;font-size:' + (name.length > 22 ? 13 : 14) + 'px' : 'font-size:' + (name.length > 8 ? 15 : 19) + 'px'}">${esc(name)}</div><div class="rn">&nbsp;</div></div>`;
     const quizmasters = showQ ? `<div style="position:absolute;left:40px;top:50px;width:300px;text-align:center"><span style="display:inline-block;padding:6px 16px;border-radius:16px;background:var(--gold);color:var(--gold-ink);font:700 15px Inter,sans-serif;letter-spacing:.06em;box-shadow:0 6px 18px rgba(0,0,0,.35)">YOUR QUIZMASTERS</span></div>
-      ${qm('img/frank.webp?v=33', 'Frank', 48, 94, -5, 0, '50% 0%/100%')}${qm('img/host.webp?v=33', 'Quizmaster', 196, 100, 5, 0.1, '55% 0%/112%')}` : '';
+      ${qm('img/frank.webp?v=33', 'Frank', 48, 94, -5, 0, '50% 0%/100%')}${qm('img/host.webp?v=33', (S.game.settings || {}).host_name || 'Quizmaster', 196, 100, 5, 0.1, '55% 0%/112%')}` : '';
     return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(1280, 60)}
       <div class="scr" style="align-items:${showQ ? 'flex-start' : 'center'};padding-top:${showQ ? 74 : 62}px;padding-left:${showQ ? 392 : 56}px">
         <h1 class="toon" style="font-size:${showQ ? 78 : 84}px;transform:rotate(-2deg)"><span class="bk" aria-hidden="true">${esc(title)}</span><span class="fr">${esc(title)}</span></h1>
