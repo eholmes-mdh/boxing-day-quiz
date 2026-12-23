@@ -13,6 +13,17 @@
   vid.setAttribute('playsinline', ''); vid.preload = 'auto';
   vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:5;display:none';
   stage.appendChild(vid);
+  // if the browser blocks sound, show a button that turns it on (one tap is all browsers need)
+  const soundBtn = document.createElement('button');
+  soundBtn.className = 'btn gold'; soundBtn.textContent = '🔊 Tap for sound';
+  soundBtn.style.cssText = 'position:absolute;right:24px;top:70px;z-index:6;display:none;font-size:18px;min-height:52px;padding:0 22px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+  soundBtn.onclick = () => {
+    S.ctx = S.ctx || SOUNDS.ctx(); if (S.ctx && S.ctx.state !== 'running') S.ctx.resume();
+    if (S.theme && S.theme.paused && S.game.phase === 'lobby') S.theme.play().catch(() => {});
+    S.blockedSince = null; soundBtn.style.display = 'none';
+    soundtrack(stage.querySelector('.ring'), S.game.current);
+  };
+  stage.appendChild(soundBtn);
   SNOWFX.start(stage, { area: 5200 });
   // The stage is always 720 tall; its width follows the window so wide screens are filled edge to edge.
   let W = 1280;
@@ -243,6 +254,10 @@
       if (wantMusic && MUSIC.playing() && S.vol != null && S.vol !== vol) MUSIC.stop();
     }
     S.vol = vol;
+    // notice when sound should be playing but the browser hasn't allowed it
+    const blocked = wantMusic && (S.ctx.state !== 'running' || (S.theme && S.theme.paused));
+    if (blocked) { S.blockedSince = S.blockedSince || Date.now(); } else S.blockedSince = null;
+    soundBtn.style.display = blocked && Date.now() - S.blockedSince > 2500 ? 'block' : 'none';
     const tickFile = ownAudio('tick');
     if (tickFile) {
       const running = ph === 'open' && ring && c && c.seconds && set.ticks !== false && c.seconds - (Date.now() - new Date(c.opened_at)) / 1000 > 0;
@@ -304,11 +319,15 @@
   }
 
   // one tidy row of player faces; any extra show as +N
-  function pplRow(max) {
+  // every player's face in one row; faces shrink to fit, and only a very big crowd gets a +N
+  function pplRow(avail) {
     const n = S.players.length;
     if (!n) return '<div style="font-size:17px;font-weight:600;color:var(--soft)">Waiting for players</div>';
-    const show = n > max ? max - 1 : n;
-    return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap">${S.players.slice(0, show).map((p) => avatar(p, 40)).join('')}${n > show ? `<span style="flex:none;height:40px;min-width:40px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">+${n - show}</span>` : ''}<span style="flex:none;margin-left:6px;font-size:17px;font-weight:600;white-space:nowrap">${n} ${n === 1 ? 'player' : 'players'}</span></div>`;
+    const label = 120, gap = 8;
+    const size = Math.max(28, Math.min(40, Math.floor((avail - label) / n) - gap));
+    const fits = Math.max(1, Math.floor((avail - label) / (size + gap)));
+    const show = n > fits ? fits - 1 : n;
+    return `<div style="display:flex;align-items:center;gap:${gap}px;flex-wrap:nowrap;max-width:${avail}px">${S.players.slice(0, show).map((p) => avatar(p, size)).join('')}${n > show ? `<span style="flex:none;height:${size}px;min-width:${size}px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">+${n - show}</span>` : ''}<span style="flex:none;margin-left:6px;font-size:17px;font-weight:600;white-space:nowrap">${n} ${n === 1 ? 'player' : 'players'}</span></div>`;
   }
 
   // ---------- screens ----------
@@ -323,8 +342,8 @@
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
           ${g.subtitle ? `<div style="font-size:22px;color:var(--soft)">${esc(g.subtitle)}</div>` : ''}
         </div>`}
-        <div style="margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:${showHost ? 560 : 820}px">
-          ${pplRow(showHost ? 9 : 14)}
+        <div style="margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:${showHost ? Math.max(440, W - 762) : W - 128}px">
+          ${pplRow(showHost ? W - 668 - 64 - 30 : W - 128)}
           <div style="flex:none;display:flex;gap:18px;align-items:center;border-radius:22px;padding:16px 26px 16px 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">
             ${window.qrcode ? `<div style="width:118px;height:118px;border-radius:12px;background:#fff;padding:6px;flex:none">${qr(url)}</div>` : ''}
             <div style="flex:none"><div style="font-size:15px;font-weight:600;color:var(--soft)">${window.qrcode ? 'Scan to play, or enter code' : 'Join on your phone with code'}</div><div class="q" style="font-weight:800;font-size:46px;letter-spacing:.14em;color:var(--gold);line-height:1.15;white-space:nowrap">${esc(g.code)}</div></div>
