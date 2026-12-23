@@ -122,6 +122,9 @@
   const qAt = (i) => S.questions[i];
   const inRound = (q) => S.questions.filter((x) => x.round === q.round);
   const latest = (qid) => { const m = {}; S.answers.filter((a) => a.question_id === qid).forEach((a) => { m[a.player_id] = a; }); return m; };
+  // typed or out-loud questions can be marked in parts (e.g. one per country)
+  const partsOf = (q) => (q && q.type !== 'choice' ? (q.parts || q.options || []).map((x) => String(x).trim()).filter(Boolean) : []);
+  const partsTicked = (qid, pid) => { const s = S.scores.find((x) => x.question_id === qid && x.player_id === pid && /^parts:/.test(x.note || '')); return new Set(s ? s.note.slice(6).split(',').filter((x) => x !== '').map(Number) : []); };
   const qScore = (qid, pid) => S.scores.filter((s) => s.question_id === qid && s.player_id === pid).reduce((a, s) => a + s.delta, 0);
 
   function publicCopy(q, extra) {
@@ -352,6 +355,15 @@
     if (q.type === 'text' || q.type === 'loud') {
       const a = latest(q.id);
       const head = q.type === 'text' ? `Typed answers: ${Object.keys(a).length} of ${players.length}` : 'Award points for answers said out loud';
+      const parts = partsOf(q);
+      if (parts.length > 1) {
+        const per = q.points / parts.length;
+        return `<h2 style="font-size:20px">${head}</h2><p class="small muted" style="margin:0">Tick each part a player got (${Math.round(per * 10) / 10} pts each). You can change a mark any time.</p><div class="list">${players.map((p) => {
+          const x = a[p.id], got = partsTicked(q.id, p.id), sc = qScore(q.id, p.id);
+          return `<div class="item" style="flex-wrap:wrap">${avatar(p, 34)}<div class="grow"><div class="name" title="${esc(shown(p))}">${esc(shown(p))}</div>${q.type === 'text' ? `<div class="small" style="color:${x ? 'var(--ink)' : 'var(--muted)'}">${x ? '“' + esc(x.text) + '”' : 'No answer'}</div>` : ''}</div><span class="score" style="width:auto;min-width:36px;text-align:right">${sc}</span>
+            <div class="marks" style="flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;padding-left:44px">${parts.map((pt, k) => `<button class="btn small ${got.has(k) ? 'green' : ''}" data-act="part" data-p="${p.id}" data-k="${k}" aria-pressed="${got.has(k)}">${got.has(k) ? '✓ ' : ''}${esc(pt)}</button>`).join('')}</div></div>`;
+        }).join('')}</div>`;
+      }
       return `<h2 style="font-size:20px">${head}</h2><p class="small muted" style="margin:0">Expected: ${esc(q.answer || '—')}. Mark each player. You can change a mark any time.</p><div class="list">${players.map((p) => {
         const x = a[p.id], sc = qScore(q.id, p.id), half = Math.round(q.points / 2);
         return `<div class="item">${avatar(p, 34)}<div class="grow"><div class="name" title="${esc(shown(p))}">${esc(shown(p))}</div>${q.type === 'text' ? `<div class="small" style="color:${x ? 'var(--ink)' : 'var(--muted)'}">${x ? '“' + esc(x.text) + '”' : 'No answer'}</div>` : ''}</div>
@@ -387,6 +399,12 @@
     $('#main').querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => safe(async () => {
       const a = b.dataset.act;
       if (a === 'adj') return adjust(b.dataset.p, +b.dataset.d);
+      if (a === 'part') {
+        const parts = partsOf(q), got = partsTicked(q.id, b.dataset.p), k = +b.dataset.k;
+        if (got.has(k)) got.delete(k); else got.add(k);
+        const list = [...got].sort((x, y) => x - y);
+        return mark(b.dataset.p, q, Math.round(list.length * q.points / parts.length), 'parts:' + list.join(','));
+      }
       if (a === 'mark') return mark(b.dataset.p, q, +b.dataset.v, b.dataset.note || (q.type === 'loud' ? 'loud' : 'mark'));
       if (a === 'wrong') return buzzWrong(b.dataset.p);
       if (acts[a]) return acts[a]();
@@ -508,6 +526,7 @@
       <div id="q-opts" class="stack">${[0, 1, 2, 3].map((k) => `<div class="row"><b style="width:18px">${'ABCD'[k]}</b><input class="grow" type="text" id="q-o${k}" aria-label="Option ${'ABCD'[k]}" value="${esc(f.options[k] || '')}"></div>`).join('')}
         <div><label for="q-correct">Correct answer</label><select id="q-correct">${'ABCD'.split('').map((l) => `<option ${f.answer === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
       <div id="q-ans"><label for="q-answer">Answer</label><input id="q-answer" type="text" value="${esc(f.type === 'choice' ? '' : f.answer || '')}" placeholder="What you’ll accept"></div>
+      <div id="q-partswrap"><label for="q-parts">Mark in parts (optional)</label><textarea id="q-parts" rows="3" placeholder="One per line, e.g.&#10;Japan&#10;Brazil">${esc(partsOf(f).join('\n'))}</textarea><div class="small muted" style="margin-top:6px">For answers with several bits. You tick each part a player gets, and the points are shared between the parts.</div></div>
       <div><label>Picture or sound clip (optional)</label><div class="row"><label class="btn small" for="q-media" style="margin:0">${f.media_url ? 'Replace file' : 'Add a file'}</label><input id="q-media" type="file" accept="image/*,audio/*" class="hidden">${f.media_url ? '<button class="btn small" id="q-nomedia">Remove</button>' : ''}</div>
         ${f.media_url ? `<div class="media" style="margin-top:10px">${f.media_type === 'audio' ? `<audio controls src="${esc(f.media_url)}"></audio>` : `<img src="${esc(f.media_url)}" alt="">`}</div>` : ''}</div>
       <div class="row"><div class="grow" id="q-secwrap"><label for="q-sec">Seconds</label><input id="q-sec" type="number" min="5" max="300" value="${f.seconds}"></div><div class="grow"><label for="q-pts">Points</label><input id="q-pts" type="number" min="1" max="100" value="${f.points}"></div></div>
@@ -518,6 +537,7 @@
       const t = $('#q-type').value;
       $('#q-opts').classList.toggle('hidden', t !== 'choice');
       $('#q-ans').classList.toggle('hidden', t === 'choice');
+      $('#q-partswrap').classList.toggle('hidden', !['text', 'loud'].includes(t));
       $('#q-secwrap').classList.toggle('hidden', !['choice', 'text'].includes(t));
       $('#q-typehelp').textContent = help[t];
     };
@@ -527,6 +547,7 @@
       Object.assign(f, { round: Math.max(1, parseInt($('#q-round').value, 10) || 1), round_name: $('#q-rname').value.trim() || 'Round ' + $('#q-round').value, type: $('#q-type').value, text: $('#q-text').value.trim(),
         options: [0, 1, 2, 3].map((k) => $('#q-o' + k).value.trim()), seconds: Math.max(5, parseInt($('#q-sec').value, 10) || 20), points: Math.max(1, parseInt($('#q-pts').value, 10) || 10), notes: $('#q-notes').value.trim() });
       f.answer = f.type === 'choice' ? $('#q-correct').value : $('#q-answer').value.trim();
+      f.parts = $('#q-parts').value.split('\n').map((x) => x.trim()).filter(Boolean);
     };
     $('#q-media').onchange = (e) => safe(async () => {
       keep(); const file = e.target.files[0]; if (!file) return;
@@ -542,7 +563,7 @@
       keep();
       if (!f.text) return toast('Write the question first');
       if (f.type === 'choice' && f.options.some((o) => !o)) return toast('Fill in all four options');
-      const row = { round: f.round, round_name: f.round_name, type: f.type, text: f.text, options: f.type === 'choice' ? f.options : [], answer: f.answer || null, media_url: f.media_url, media_type: f.media_type, seconds: f.seconds, points: f.points, notes: f.notes || null };
+      const row = { round: f.round, round_name: f.round_name, type: f.type, text: f.text, options: f.type === 'choice' ? f.options : (['text', 'loud'].includes(f.type) ? f.parts : []), answer: f.answer || null, media_url: f.media_url, media_type: f.media_type, seconds: f.seconds, points: f.points, notes: f.notes || null };
       if (f.id) await DB.update('questions', { id: f.id }, row);
       else {
         const same = S.questions.filter((q) => q.round === f.round);
@@ -565,7 +586,7 @@
     $('#qlist').innerHTML = rounds.map((r) => {
       const list = S.questions.filter((q) => q.round === r);
       return `<div class="panel" style="margin-bottom:16px"><div class="row" style="flex-wrap:nowrap"><h2 style="font-size:20px;margin:0;min-width:0" class="grow">Round ${r} · ${esc(list[0].round_name)}</h2><button class="btn small danger" data-rdel="${r}" style="flex:none">Delete round</button></div>${list.map((q, k) => `<div class="qrow"><span class="n">${k + 1}</span><div class="grow"><div>${esc(q.text)}</div>
-        <div class="small muted" style="margin-top:4px"><span class="badge">${TYPES[q.type]}</span> ${q.media_type ? `<span class="badge">${q.media_type === 'audio' ? 'Sound clip' : 'Picture'}</span>` : ''} Answer: ${esc(q.type === 'choice' ? q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '') : q.answer || '—')}</div></div>
+        <div class="small muted" style="margin-top:4px"><span class="badge">${TYPES[q.type]}</span> ${q.media_type ? `<span class="badge">${q.media_type === 'audio' ? 'Sound clip' : 'Picture'}</span>` : ''} Answer: ${esc(q.type === 'choice' ? q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '') : q.answer || '—')}${partsOf(q).length > 1 ? ` <span class="badge">${partsOf(q).length} parts</span>` : ''}</div></div>
         <div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn small icon" data-up="${q.id}" aria-label="Move up" ${k === 0 ? 'disabled' : ''}>↑</button><button class="btn small icon" data-down="${q.id}" aria-label="Move down" ${k === list.length - 1 ? 'disabled' : ''}>↓</button>
         <button class="btn small" data-qedit="${q.id}">Edit</button><button class="btn small icon" data-qdel="${q.id}" aria-label="Delete question">✕</button></div></div>`).join('')}</div>`;
     }).join('') || '<div class="panel"><p class="muted" style="margin:0">No questions yet. Write one, or load the starter pack.</p></div>';
