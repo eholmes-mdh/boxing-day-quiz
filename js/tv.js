@@ -8,16 +8,23 @@
   const SNOW = '';
   const view = document.createElement('div');
   stage.innerHTML = ''; stage.appendChild(view);
-  SNOWFX.start(stage, { width: 1280, height: 720, area: 5200 });
-  const LIGHTS = garland(1280, 160, 1);
+  SNOWFX.start(stage, { area: 5200 });
+  // The stage is always 720 tall; its width follows the window so wide screens are filled edge to edge.
+  let W = 1280;
+  const lightsCache = {};
+  const lights = () => lightsCache[W] || (lightsCache[W] = garland(W, 160, 1));
 
   function fit() {
-    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    const w = Math.max(1280, Math.min(2400, Math.round(720 * innerWidth / innerHeight)));
+    const changed = w !== W;
+    W = w; stage.style.width = W + 'px';
+    const k = Math.min(innerWidth / W, innerHeight / 720);
     stage.style.transform = `scale(${k})`;
+    if (changed && S.game) { S.key = ''; render(); }
   }
   addEventListener('resize', fit); fit();
 
-  function msg(t) { view.innerHTML = `${SNOW}${LIGHTS}<div class="scr" style="align-items:center;justify-content:center;text-align:center">${t}</div>`; }
+  function msg(t) { view.innerHTML = `${SNOW}${lights()}<div class="scr" style="align-items:center;justify-content:center;text-align:center">${t}</div>`; }
 
   async function boot() {
     let code = qs('code');
@@ -236,7 +243,7 @@
   }
 
   // ---------- pieces ----------
-  const glow = (a, b) => `<div class="glow" style="background:${a}"></div>${SNOW}${LIGHTS}`;
+  const glow = (a, b) => `<div class="glow" style="background:${a}"></div>${SNOW}${lights()}`;
   const PINE = 'radial-gradient(900px 520px at 50% -12%,#1B5E3C 0%,#090C17 70%)';
   function header(c) {
     let segs = '';
@@ -258,14 +265,14 @@
     const label = s.host_label == null ? 'YOUR QUIZMASTERS' : s.host_label;
     return `<div aria-hidden="true" style="position:absolute;right:0;top:0;width:700px;height:720px;pointer-events:none;background:radial-gradient(300px 560px at 62% 60%,rgba(246,196,83,.2),transparent 70%),radial-gradient(200px 220px at 18% 78%,rgba(246,196,83,.16),transparent 70%),conic-gradient(from 168deg at 62% -4%,transparent 0deg,rgba(255,236,170,.10) 8deg,rgba(255,236,170,.10) 26deg,transparent 34deg)"></div>
       <img src="img/host.webp?v=29" alt="Your quizmaster" style="position:absolute;right:28px;bottom:0;height:650px;pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))" onerror="this.remove()">
-      <img src="img/frank.webp?v=29" alt="Frank" style="position:absolute;left:612px;bottom:10px;height:372px;pointer-events:none;filter:${FRANK_GLOW}" onerror="this.remove()">
+      <img src="img/frank.webp?v=29" alt="Frank" style="position:absolute;right:389px;bottom:10px;height:372px;pointer-events:none;filter:${FRANK_GLOW}" onerror="this.remove()">
       ${(() => {
         // name tags in the cartoon font, with the label as a small banner above the quizmaster's tag
         const tag = (txt, cx, bottom, size) => `<div style="position:absolute;left:${cx}px;bottom:${bottom}px;transform:translateX(-50%) rotate(-2deg);max-width:340px;padding:8px 18px 6px;border-radius:14px;background:linear-gradient(170deg,#FFF6DA,#F2D58A);border:3px solid #1A0A06;box-shadow:0 8px 22px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Luckiest Guy',Impact,sans-serif;font-size:${size}px;line-height:1.1;color:#B3121F;letter-spacing:.02em">${esc(txt)}</div>`;
         const host = s.host_name || 'Quizmaster', dog = s.cohost_name == null ? 'Frank' : s.cohost_name;
         const hostSize = host.length > 18 ? 20 : host.length > 12 ? 24 : 28;
-        return `${label ? `<div style="position:absolute;left:1102px;bottom:${host ? 86 : 30}px;transform:translateX(-50%);max-width:340px;height:34px;padding:0 16px;border-radius:17px;background:var(--gold);color:var(--gold-ink);font:19px 'Luckiest Guy',Impact,sans-serif;line-height:37px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}
-          ${host ? tag(host, 1102, 30, hostSize) : ''}${dog ? tag(dog, 752, 22, 24) : ''}`;
+        return `${label ? `<div style="position:absolute;left:${W - 178}px;bottom:${host ? 86 : 30}px;transform:translateX(-50%);max-width:340px;height:34px;padding:0 16px;border-radius:17px;background:var(--gold);color:var(--gold-ink);font:19px 'Luckiest Guy',Impact,sans-serif;line-height:37px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.4)">${esc(label)}</div>` : ''}
+          ${host ? tag(host, W - 178, 30, hostSize) : ''}${dog ? tag(dog, W - 528, 22, 24) : ''}`;
       })()}`;
   }
 
@@ -289,7 +296,7 @@
     const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const showHost = (g.settings || {}).host_photo !== false;
     return `${glow('radial-gradient(760px 620px at 78% 55%,#2A0D18 0%,transparent 70%),radial-gradient(900px 600px at 10% 10%,#1B5E3C 0%,#090C17 70%)')}${showHost ? hostArt() : baubles()}
-      ${UI.drift(1280, 70)}<div class="scr" style="padding:${showHost ? 70 : 92}px 64px 62px">
+      ${UI.drift(W, 70)}<div class="scr" style="padding:${showHost ? 70 : 92}px 64px 62px">
         ${showHost ? `<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${esc(g.title)}</h1><img src="img/title.webp?v=22" alt="" style="width:390px;height:auto;margin:-40px 0 0 -10px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))" onerror="this.remove()">` : `<div style="max-width:700px;display:flex;flex-direction:column;gap:18px">
           <div class="row" style="font-size:18px;font-weight:600;color:var(--gold);gap:10px">${HOLLY}${esc(date)}</div>
           <h1 class="q" style="font-size:92px;font-weight:800;line-height:.98;letter-spacing:-.02em">${esc(g.title)}</h1>
@@ -307,7 +314,7 @@
 
   function round(g, c) {
     return `${glow('radial-gradient(900px 640px at 30% 50%,#4A1222 0%,#090C17 72%)')}${baubles(-40)}
-      ${UI.drift(1280, 90)}<div class="scr" style="justify-content:center;padding-left:96px">
+      ${UI.drift(W, 90)}<div class="scr" style="justify-content:center;padding-left:96px">
         <div class="logo" style="position:absolute;top:58px;left:56px">${HOLLY}${esc(g.title)}</div>
         <div style="font-size:24px;font-weight:700;color:var(--gold);letter-spacing:.06em">ROUND ${c.round}</div>
         <h1 class="q" style="font-size:96px;font-weight:800;line-height:1;max-width:760px;animation:pop .5s ease-out">${esc(c.round_name)}</h1>
@@ -422,7 +429,7 @@
     const n = ps.length;
     // pick the column count that gives the biggest snapshots
     const showQ = (g.settings || {}).host_photo !== false;
-    const areaW = 1170, gx = 28, gy = 30, top = showQ ? 262 : 210, areaH = showQ ? 370 : 420;
+    const areaW = W - 110, gx = 28, gy = 30, top = showQ ? 262 : 210, areaH = showQ ? 370 : 420;
     let best = null;
     for (let c = 1; c <= n; c++) {
       const r = Math.ceil(n / c);
@@ -432,7 +439,7 @@
     const cols = best.c, rows = best.r, cw = best.w;
     const ph = cw - 20, ch = cw + 58;
     const totalW = cols * cw + (cols - 1) * gx, totalH = rows * ch + (rows - 1) * gy;
-    const x0 = (1280 - totalW) / 2, y0 = top + (areaH - totalH) / 2;
+    const x0 = (W - totalW) / 2, y0 = top + (areaH - totalH) / 2;
     const snaps = ps.map((p, i) => {
       const r = i % rows, k = i % cols, row = Math.floor(i / cols), col = i % cols;
       const inRow = row === rows - 1 ? n - cols * (rows - 1) : cols;
@@ -445,7 +452,7 @@
     const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="${name.length > 12 ? 'white-space:normal;overflow-wrap:anywhere;font-size:' + (name.length > 22 ? 13 : 14) + 'px' : 'font-size:' + (name.length > 8 ? 15 : 19) + 'px'}">${esc(name)}</div><div class="rn">&nbsp;</div></div>`;
     const quizmasters = showQ ? `<div style="position:absolute;left:40px;top:50px;width:300px;text-align:center"><span style="display:inline-block;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 16px 4px;border-radius:16px;background:var(--gold);color:var(--gold-ink);font:19px 'Luckiest Guy',Impact,sans-serif;letter-spacing:.04em;box-shadow:0 6px 18px rgba(0,0,0,.35)">${esc((S.game.settings || {}).host_label || 'YOUR QUIZMASTERS')}</span></div>
       ${qm('img/frank.webp?v=33', (S.game.settings || {}).cohost_name || 'Frank', 48, 94, -5, 0, '50% 0%/100%')}${qm('img/host.webp?v=33', (S.game.settings || {}).host_name || 'Quizmaster', 196, 100, 5, 0.1, '55% 0%/112%')}` : '';
-    return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(1280, 60)}
+    return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(W, 60)}
       <div class="scr" style="align-items:${showQ ? 'flex-start' : 'center'};padding-top:${showQ ? 74 : 62}px;padding-left:${showQ ? 392 : 56}px">
         <h1 class="toon" style="font-size:${showQ ? 78 : 84}px;transform:rotate(-2deg)"><span class="bk" aria-hidden="true">${esc(title)}</span><span class="fr">${esc(title)}</span></h1>
         <div style="font:600 20px Inter,sans-serif;color:var(--soft);margin-top:8px">${n} ${n === 1 ? 'player' : 'players'} · let’s get quizzing!</div>
@@ -496,7 +503,7 @@
     const pl = (id) => S.players.find((p) => p.id === id);
     const card = (k, t) => aw[k] && pl(aw[k].id) ? `<div class="row" style="gap:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.06)">${avatar(pl(aw[k].id), 44)}<div><div class="eyebrow">${t}</div><div style="font-weight:700">${esc(shown(pl(aw[k].id)))}</div></div></div>` : '';
     return `${glow('radial-gradient(900px 600px at 50% 100%,#3A2C0C 0%,#090C17 70%)')}
-      ${UI.drift(1280, 60)}<div class="scr" style="align-items:center;gap:16px">
+      ${UI.drift(W, 60)}<div class="scr" style="align-items:center;gap:16px">
         <div class="logo">${HOLLY}${esc(g.title)}</div>
         <h1 class="q" style="font-size:64px;font-weight:800;text-align:center">${r[0] ? (r[0].tie ? 'It’s a tie!' : esc(shown(r[0])) + ' wins!') : 'Merry Christmas!'}</h1>
         <div style="flex:1;display:flex;align-items:flex-end;gap:18px;width:820px">${podium.map((p, i) => p ? `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">${avatar(p, i === 1 ? 110 : 84)}<div style="font-weight:700;font-size:${i === 1 ? 24 : 19}px;text-align:center">${esc(shown(p))}</div>
