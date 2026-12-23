@@ -673,6 +673,12 @@
   }
 
   // ---------- settings ----------
+  function audioRow(k, label, builtIn, help) {
+    const st = (S.game && S.game.settings) || {}, url = st[k + '_url'];
+    return `<div><label>${label}</label><div class="row" style="flex-wrap:wrap">${url ? `<span class="badge" style="text-transform:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Your file: ${esc(st[k + '_name'] || 'audio file')}</span><button class="btn small" id="s-${k}-play">Play</button><button class="btn small" id="s-${k}-clear">Use ${builtIn.toLowerCase()}</button>` : `<span class="small muted">${builtIn}</span>`}<label class="btn small" for="s-${k}" style="margin:0">${url ? 'Replace' : 'Upload your own audio file'}</label><input id="s-${k}" type="file" accept="audio/*" class="hidden"></div>
+      <div class="small muted" style="margin-top:6px">${help}</div></div>`;
+  }
+
   function renderSettings() {
     const g = S.game;
     $('#main').innerHTML = `<div class="cols"><div class="main stack">
@@ -682,8 +688,8 @@
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-host" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).host_photo !== false ? 'checked' : ''}> Show my title artwork and cartoon on the TV splash screen</label>
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-music" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).music !== false ? 'checked' : ''}> Play the theme tune on the TV splash screen</label>
         <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600"><input id="s-ticks" type="checkbox" style="width:22px;height:22px" ${(g.settings || {}).ticks !== false ? 'checked' : ''}> Tick-tock while the question timer runs</label>
-        <div><label>Theme tune</label><div class="row" style="flex-wrap:wrap">${(g.settings || {}).theme_url ? `<span class="badge" style="text-transform:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Your file: ${esc((g.settings || {}).theme_name || 'audio file')}</span><button class="btn small" id="s-theme-play">Play</button><button class="btn small" id="s-theme-clear">Use built-in tune</button>` : '<span class="small muted">Built-in festive tune</span>'}<label class="btn small" for="s-theme" style="margin:0">${(g.settings || {}).theme_url ? 'Replace' : 'Upload your own audio file'}</label><input id="s-theme" type="file" accept="audio/*" class="hidden"></div>
-          <div class="small muted" style="margin-top:6px">An MP3 or similar. It loops on the TV splash screen, audio only.</div></div>
+        ${audioRow('theme', 'Theme tune', 'Built-in festive tune', 'An MP3 or similar. It loops on the TV splash screen, audio only.')}
+        ${audioRow('tick', 'Tick-tock sound', 'Built-in tick-tock', 'Loops while a question’s timer runs, and stops when time is up or you lock answers.')}
         <div><label for="s-vol">Theme tune volume</label><select id="s-vol">${[['0.25', 'Quiet'], ['0.5', 'Medium'], ['0.8', 'Loud']].map(([v, l]) => `<option value="${v}" ${String((g.settings || {}).music_volume == null ? 0.5 : g.settings.music_volume) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div><label for="s-qmname">Your name under your snapshot on Meet the players</label><input id="s-qmname" type="text" maxlength="30" value="${esc((g.settings || {}).host_name || 'Quizmaster')}" placeholder="Quizmaster"></div>
         <div><label for="s-label">Label under the quizmaster on the TV</label><input id="s-label" type="text" maxlength="40" value="${esc((g.settings || {}).host_label == null ? 'YOUR QUIZMASTERS' : g.settings.host_label)}" placeholder="Leave empty to hide the label"></div>
@@ -699,23 +705,27 @@
         <button class="btn" id="s-new">New quiz</button></div>
       ${DB.mode === 'live' ? '<div class="panel"><button class="btn" id="s-out">Sign out</button></div>' : ''}
     </div></div>`;
-    const themeFile = $('#s-theme');
-    if (themeFile) themeFile.onchange = (e) => safe(async () => {
-      const file = e.target.files[0]; if (!file) return;
-      if (!/^audio\//.test(file.type)) return toast('That isn’t an audio file');
-      if (DB.mode === 'demo' && file.size > 1500000) return toast('In demo mode keep it under 1.5 MB. Go live for bigger files.');
-      if (file.size > 40000000) return toast('That file is too big (over 40 MB)');
-      toast('Uploading the tune…');
-      const url = await DB.upload(file);
-      await setGame({ settings: settings({ theme_url: url, theme_name: file.name, music: true }) });
-      toast('Theme tune saved'); renderSettings();
+    ['theme', 'tick'].forEach((k) => {
+      const inp = $('#s-' + k);
+      if (inp) inp.onchange = (e) => safe(async () => {
+        const file = e.target.files[0]; if (!file) return;
+        if (!/^audio\//.test(file.type)) return toast('That isn’t an audio file');
+        if (DB.mode === 'demo' && file.size > 1500000) return toast('In demo mode keep it under 1.5 MB. Go live for bigger files.');
+        if (file.size > 40000000) return toast('That file is too big (over 40 MB)');
+        toast('Uploading…');
+        const url = await DB.upload(file);
+        await setGame({ settings: settings(k === 'theme' ? { theme_url: url, theme_name: file.name, music: true } : { tick_url: url, tick_name: file.name, ticks: true }) });
+        toast('Sound saved'); renderSettings();
+      });
+      const clr = $('#s-' + k + '-clear');
+      if (clr) clr.onclick = () => safe(async () => { await setGame({ settings: settings({ [k + '_url']: null, [k + '_name']: null }) }); renderSettings(); });
+      const play = $('#s-' + k + '-play');
+      if (play) play.onclick = () => {
+        if (S.preview && !S.preview.paused) { S.preview.pause(); document.querySelectorAll('[id$=-play]').forEach((x) => (x.textContent = 'Play')); if (S.previewKey === k) return; }
+        S.previewKey = k; S.preview = new Audio(S.game.settings[k + '_url']); S.preview.play().catch(() => toast('Could not play that file'));
+        play.textContent = 'Stop'; S.preview.onended = () => { play.textContent = 'Play'; };
+      };
     });
-    if ($('#s-theme-clear')) $('#s-theme-clear').onclick = () => safe(async () => { await setGame({ settings: settings({ theme_url: null, theme_name: null }) }); renderSettings(); });
-    if ($('#s-theme-play')) $('#s-theme-play').onclick = () => {
-      if (S.preview && !S.preview.paused) { S.preview.pause(); $('#s-theme-play').textContent = 'Play'; return; }
-      S.preview = new Audio(S.game.settings.theme_url); S.preview.play().catch(() => toast('Could not play that file'));
-      $('#s-theme-play').textContent = 'Stop'; S.preview.onended = () => { if ($('#s-theme-play')) $('#s-theme-play').textContent = 'Play'; };
-    };
     $('#s-save').onclick = () => safe(async () => {
       const code = $('#s-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 3) return toast('Use a code of at least 3 letters');
@@ -726,7 +736,7 @@
     $('#s-reset').onclick = () => safe(async () => {
       if (!confirm('Reset all scores, answers and buzzes?')) return;
       await Promise.all(['answers', 'buzzes', 'scores'].map((t) => DB.remove(t, { game_id: g.id })));
-      await setGame({ phase: 'lobby', current: null, settings: { pos: 0, opened: {} } });
+      await setGame({ phase: 'lobby', current: null, settings: settings({ pos: 0, opened: {}, hummed: [] }) });
       toast('Reset. Back to the splash screen.');
     });
     $('#s-game').onchange = (e) => safe(() => useGame(S.games.find((x) => x.id === e.target.value)));

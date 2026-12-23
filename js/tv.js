@@ -33,6 +33,10 @@
     go.querySelector('button').onclick = () => {
       go.classList.add('hidden');
       S.ctx = SOUNDS.ctx();
+      if (S.ctx && S.ctx.state === 'suspended') S.ctx.resume();
+      // unlock the quizmaster's own sound files inside this click, then start the splash tune now
+      ['tick'].forEach((k) => { const a = ownAudio(k); if (a) { a.muted = true; a.play().then(() => { a.pause(); a.muted = false; a.currentTime = 0; soundtrack(stage.querySelector('.ring'), S.game.current); }).catch(() => { a.muted = false; }); } });
+      soundtrack(stage.querySelector('.ring'), S.game.current);
       clip.play().catch(() => {}); clip.pause();
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
       playClip(true);
@@ -174,20 +178,31 @@
     soundtrack(ring, c);
   }
 
+  // the quizmaster's uploaded sound files, loaded early so they start without a wait
+  S.own = {};
+  function ownAudio(k) {
+    const url = S.game && (S.game.settings || {})[k + '_url'];
+    if (!url || !/^(https:|data:audio\/)/.test(url)) { if (S.own[k]) { S.own[k].pause(); S.own[k] = null; } return null; }
+    if (!S.own[k] || S.own[k].dataset.src !== url) {
+      if (S.own[k]) S.own[k].pause();
+      const a = new Audio(); a.preload = 'auto'; a.loop = true; a.dataset.src = url; a.src = url; a.volume = 0; a.load();
+      S.own[k] = a; if (k === 'theme') S.themeVol = 0;
+    }
+    return S.own[k];
+  }
+
   // theme tune on the splash screen, tick-tock while a question's timer runs
   function soundtrack(ring, c) {
+    if (S.game) { ownAudio('theme'); ownAudio('tick'); }
     if (!S.ctx || !S.game) return;
+    if (S.ctx.state === 'suspended') S.ctx.resume();
     const set = S.game.settings || {}, ph = S.game.phase;
     const wantMusic = ph === 'lobby' && set.music !== false;
     const vol = set.music_volume == null ? 0.5 : set.music_volume;
     // the quizmaster's own audio file, or the built-in tune
-    const own = set.theme_url && /^(https:|data:audio\/)/.test(set.theme_url) ? set.theme_url : null;
-    if (own) {
+    S.theme = ownAudio('theme');
+    if (S.theme) {
       if (MUSIC.playing()) MUSIC.stop();
-      if (!S.theme || S.theme.dataset.src !== own) {
-        if (S.theme) S.theme.pause();
-        S.theme = new Audio(own); S.theme.loop = true; S.theme.dataset.src = own; S.theme.volume = 0; S.themeVol = 0;
-      }
       const target = wantMusic ? Math.min(1, vol * 1.25) : 0;
       // fade in and out, a step every 200ms
       S.themeVol = target > S.themeVol ? Math.min(target, S.themeVol + 0.06) : Math.max(target, S.themeVol - 0.1);
@@ -195,12 +210,17 @@
       if (wantMusic && S.theme.paused) S.theme.play().catch(() => {});
       if (!wantMusic && S.themeVol === 0 && !S.theme.paused) { S.theme.pause(); S.theme.currentTime = 0; }
     } else {
-      if (S.theme) { S.theme.pause(); S.theme = null; }
       if (wantMusic && !MUSIC.playing()) MUSIC.start(S.ctx, vol);
       if (!wantMusic && MUSIC.playing()) MUSIC.stop();
       if (wantMusic && MUSIC.playing() && S.vol != null && S.vol !== vol) MUSIC.stop();
     }
     S.vol = vol;
+    const tickFile = ownAudio('tick');
+    if (tickFile) {
+      const running = ph === 'open' && ring && c && c.seconds && set.ticks !== false && c.seconds - (Date.now() - new Date(c.opened_at)) / 1000 > 0;
+      if (running && tickFile.paused) { if (S.tickQ !== c.id) { S.tickQ = c.id; tickFile.currentTime = 0; } tickFile.volume = 1; tickFile.play().catch(() => {}); }
+      if (!running && !tickFile.paused) tickFile.pause();
+    }
     if (ph === 'open' && ring && c && c.seconds && set.ticks !== false) {
       // schedule each tick on the audio clock exactly as the countdown crosses a whole second
       const left = c.seconds - (Date.now() - new Date(c.opened_at)) / 1000;
@@ -209,7 +229,7 @@
       const nextSec = Math.max(0, Math.ceil(left) - 1), wait = left - nextSec;
       if (wait <= 0.3 && S.clockSec !== nextSec && nextSec < c.seconds) {
         S.clockSec = nextSec;
-        if (nextSec > 0) MUSIC.clock(S.ctx, nextSec, nextSec <= 5, Math.max(0, wait));
+        if (nextSec > 0) { if (!tickFile) MUSIC.clock(S.ctx, nextSec, nextSec <= 5, Math.max(0, wait)); }
         else MUSIC.timeUp(S.ctx, Math.max(0, wait));
       }
     } else if (ph !== 'open') S.clockQ = null;
