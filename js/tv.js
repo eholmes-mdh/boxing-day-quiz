@@ -85,7 +85,7 @@
     // Meet the players: each player flies in big, then lands in their spot
     const introKey = (g.settings || {}).intro || 0;
     if (g.phase === 'players' && (was !== 'players' || S.introKey !== introKey)) S.intro = { tok: (S.introTok = (S.introTok || 0) + 1), done: new Set(), active: true };
-    if (g.phase !== 'players' && S.intro) { S.intro = null; S.introTok = (S.introTok || 0) + 1; stage.querySelectorAll('.bigsnap,.introscrim').forEach((e) => e.remove()); }
+    if (g.phase !== 'players' && S.intro) { S.intro = null; S.introTok = (S.introTok || 0) + 1; stage.querySelectorAll('.bigsnap,.introscrim,.introbanner,.spk').forEach((e) => e.remove()); }
     S.introKey = introKey;
     const screen = { lobby, players: lineup, round, open: question, locked: question, reveal: question, board, stats: statsScreen, end }[g.phase] || lobby;
     view.innerHTML = screen(g, c);
@@ -471,6 +471,21 @@
 
   // Meet the players: a scattered collage of Polaroid snapshots
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function sparkleBurst(cx, cy) {
+    const glyphs = ['✦', '✧', '★', '✨', '❄'];
+    for (let i = 0; i < 34; i++) {
+      const el = document.createElement('div');
+      el.className = 'spk'; el.textContent = glyphs[i % glyphs.length];
+      const ang = (i / 34) * Math.PI * 2 + Math.random() * 0.3, dist = 210 + Math.random() * 190, size = 16 + Math.random() * 26;
+      el.style.cssText = `left:${cx}px;top:${cy}px;font-size:${size}px;color:${['#FFE58A', '#FFFFFF', '#F6C453', '#FF8FA3'][i % 4]}`;
+      stage.appendChild(el);
+      el.animate([
+        { transform: 'translate(-50%,-50%) scale(.2) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px),calc(-50% + ${Math.sin(ang) * dist}px)) scale(1) rotate(${180 + Math.random() * 180}deg)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist * 1.15}px),calc(-50% + ${Math.sin(ang) * dist * 1.15 + 40}px)) scale(.6) rotate(360deg)`, opacity: 0 }
+      ], { duration: 1300 + Math.random() * 400, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+    }
+  }
   async function runIntro(it) {
     it.running = true;
     const alive = () => S.intro === it && S.game.phase === 'players';
@@ -515,6 +530,60 @@
       card.remove();
       await wait(120);
     }
+    // ...and finally the hosts, after a banner
+    const hostSnaps = [...view.querySelectorAll('.snap.qm')];
+    if (alive() && hostSnaps.length) {
+      const banner = document.createElement('div');
+      banner.className = 'introbanner';
+      banner.innerHTML = `<h1 class="toon" style="font-size:84px"><span class="bk" aria-hidden="true">And here are your hosts…</span><span class="fr">And here are your hosts…</span></h1>`;
+      stage.appendChild(banner);
+      if (S.ctx) MUSIC.whoosh(S.ctx);
+      await banner.animate([
+        { transform: 'scale(.2) rotate(-12deg)', opacity: 0 },
+        { transform: 'scale(1.08) rotate(-3deg)', opacity: 1, offset: 0.7 },
+        { transform: 'scale(1) rotate(-2deg)', opacity: 1 }
+      ], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }).finished.catch(() => {});
+      if (S.ctx) MUSIC.sparkle(S.ctx);
+      await wait(1700);
+      await banner.animate([{ opacity: 1, transform: 'scale(1) rotate(-2deg)' }, { opacity: 0, transform: 'scale(1.3) rotate(-2deg)' }], { duration: 350, fill: 'forwards' }).finished.catch(() => {});
+      banner.remove();
+      for (const [n, hs] of hostSnaps.entries()) {
+        if (!alive()) break;
+        const card = document.createElement('div');
+        card.className = 'bigsnap qmbig';
+        card.style.left = (W / 2 - 200) + 'px';
+        card.innerHTML = `<span class="tape"></span><span class="ph" style="width:360px;height:360px;background:url(${hs.dataset.qm}) ${hs.dataset.zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="font-size:${hs.dataset.name.length > 16 ? 34 : 46}px;white-space:normal">${esc(hs.dataset.name)}</div><div class="rn">&nbsp;</div>`;
+        stage.appendChild(card);
+        if (S.ctx) MUSIC.whoosh(S.ctx);
+        const tilt = n % 2 ? 3 : -3;
+        // spin in from nothing, with a burst of sparkles
+        const spinIn = card.animate([
+          { transform: `rotate(-1080deg) scale(.05)`, opacity: 0, filter: 'brightness(2.2)' },
+          { transform: `rotate(${tilt - 20}deg) scale(1.12)`, opacity: 1, filter: 'brightness(1.5)', offset: 0.8 },
+          { transform: `rotate(${tilt}deg) scale(1)`, opacity: 1, filter: 'brightness(1)' }
+        ], { duration: 1100, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' });
+        setTimeout(() => { if (alive()) { sparkleBurst(W / 2, 330); if (S.ctx) MUSIC.sparkle(S.ctx); } }, 800);
+        await spinIn.finished.catch(() => {});
+        await wait(hold + 300);
+        if (!alive()) { card.remove(); break; }
+        const target = [...view.querySelectorAll('.snap.qm')][n];
+        if (target) {
+          const k = stage.getBoundingClientRect().width / W;
+          const a = card.getBoundingClientRect(), b = target.getBoundingClientRect();
+          const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / k, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / k;
+          await card.animate([
+            { transform: `translate(0,0) rotate(${tilt}deg) scale(1)` },
+            { transform: `translate(${dx}px,${dy}px) rotate(${+target.dataset.tilt || 0}deg) scale(${b.width / a.width})` }
+          ], { duration: 600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
+          target.classList.remove('pending'); target.classList.add('landed');
+          const pill = view.querySelector('.qmpill'); if (pill) pill.classList.remove('pending');
+        }
+        card.remove();
+        await wait(120);
+      }
+    }
+    if (S.intro === it) it.hosts = true;
+    view.querySelectorAll('.snap.qm.pending,.qmpill.pending').forEach((e) => e.classList.remove('pending'));
     scrim.classList.add('out'); setTimeout(() => scrim.remove(), 600);
     if (S.intro === it) { it.active = false; view.querySelectorAll('.snap.pending').forEach((e) => e.classList.remove('pending')); }
     it.running = false;
@@ -547,8 +616,9 @@
       return `<div class="snap${pend ? ' pending' : ''}" data-pid="${p.id}" data-tilt="${tilt}" style="--r:${tilt}deg;left:${(rowX + col * (cw + gx) + jx).toFixed(0)}px;top:${(y0 + row * (ch + gy) + jy).toFixed(0)}px;width:${cw.toFixed(0)}px;transform:rotate(${tilt}deg);animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><span class="tape"></span><span class="ph">${avatar(p, Math.round(ph))}</span><div class="cap" style="font-size:${Math.max(10, Math.floor(Math.min(cw * 0.13, (cw - 18) / (0.66 * Math.max(1, shown(p).length)))))}px">${esc(shown(p))}</div><div class="rn">${p.nickname ? esc(p.name) : '&nbsp;'}</div></div>`;
     }).join('');
     const title = 'Meet the players';
-    const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="${name.length > 12 ? 'white-space:normal;overflow-wrap:anywhere;font-size:' + (name.length > 22 ? 13 : 14) + 'px' : 'font-size:' + (name.length > 8 ? 15 : 19) + 'px'}">${esc(name)}</div><div class="rn">&nbsp;</div></div>`;
-    const quizmasters = showQ ? `<div style="position:absolute;left:40px;top:50px;width:300px;text-align:center"><span style="display:inline-block;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 16px 4px;border-radius:16px;background:var(--gold);color:var(--gold-ink);font:19px 'Luckiest Guy',Impact,sans-serif;letter-spacing:.04em;box-shadow:0 6px 18px rgba(0,0,0,.35)">${esc((S.game.settings || {}).host_label || 'YOUR QUIZMASTERS')}</span></div>
+    const qmPend = S.intro && S.intro.active && !S.intro.hosts;
+    const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm${qmPend ? ' pending' : ''}" data-qm="${esc(src)}" data-zoom="${zoom}" data-name="${esc(name)}" data-tilt="${r}" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="${name.length > 12 ? 'white-space:normal;overflow-wrap:anywhere;font-size:' + (name.length > 22 ? 13 : 14) + 'px' : 'font-size:' + (name.length > 8 ? 15 : 19) + 'px'}">${esc(name)}</div><div class="rn">&nbsp;</div></div>`;
+    const quizmasters = showQ ? `<div class="qmpill${qmPend ? ' pending' : ''}" style="position:absolute;left:40px;top:50px;width:300px;text-align:center"><span style="display:inline-block;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 16px 4px;border-radius:16px;background:var(--gold);color:var(--gold-ink);font:19px 'Luckiest Guy',Impact,sans-serif;letter-spacing:.04em;box-shadow:0 6px 18px rgba(0,0,0,.35)">${esc((S.game.settings || {}).host_label || 'YOUR QUIZMASTERS')}</span></div>
       ${qm('img/frank.webp?v=33', (S.game.settings || {}).cohost_name || 'Frank', 48, 94, -5, 0, '50% 0%/100%')}${qm('img/host.webp?v=33', (S.game.settings || {}).host_name || 'Quizmaster', 196, 100, 5, 0.1, '55% 0%/112%')}` : '';
     return `${glow('radial-gradient(900px 520px at 50% -10%,#1B5E3C 0%,transparent 70%),radial-gradient(900px 600px at 50% 120%,#4A1222 0%,#090C17 70%)')}${UI.drift(W, 60)}
       <div class="scr" style="align-items:${showQ ? 'flex-start' : 'center'};padding-top:${showQ ? 74 : 62}px;padding-left:${showQ ? 392 : 56}px">
