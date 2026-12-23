@@ -584,6 +584,28 @@
     }
     if (S.intro === it) it.hosts = true;
     view.querySelectorAll('.snap.qm.pending,.qmpill.pending').forEach((e) => e.classList.remove('pending'));
+    // the grand finale line
+    if (alive()) {
+      await wait(400);
+      const fin = document.createElement('div');
+      fin.className = 'introbanner';
+      fin.innerHTML = `<h1 class="toon" style="font-size:92px"><span class="bk" aria-hidden="true">Ohhh baby, what a fam…</span><span class="fr">Ohhh baby, what a fam…</span></h1>`;
+      stage.appendChild(fin);
+      if (S.ctx) MUSIC.whoosh(S.ctx);
+      await fin.animate([
+        { transform: 'translateX(-1400px) rotate(-14deg) scale(.6)', opacity: 0 },
+        { transform: 'translateX(40px) rotate(-1deg) scale(1.08)', opacity: 1, offset: 0.7 },
+        { transform: 'translateX(0) rotate(-3deg) scale(1)', opacity: 1 }
+      ], { duration: 800, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }).finished.catch(() => {});
+      if (alive()) { sparkleBurst(W / 2 - 260, 350); sparkleBurst(W / 2 + 260, 350); if (S.ctx) MUSIC.sparkle(S.ctx); }
+      fin.animate([{ transform: 'translateX(0) rotate(-3deg) scale(1)' }, { transform: 'translateX(0) rotate(-3deg) scale(1.05)' }, { transform: 'translateX(0) rotate(-3deg) scale(1)' }], { duration: 900, iterations: 3, delay: 0, composite: 'replace' });
+      await wait(2700);
+      await fin.animate([
+        { transform: 'translateX(0) rotate(-3deg) scale(1)', opacity: 1 },
+        { transform: 'translateX(1400px) rotate(10deg) scale(.7)', opacity: 0 }
+      ], { duration: 550, easing: 'cubic-bezier(.6,0,.8,.4)', fill: 'forwards' }).finished.catch(() => {});
+      fin.remove();
+    }
     scrim.classList.add('out'); setTimeout(() => scrim.remove(), 600);
     if (S.intro === it) { it.active = false; view.querySelectorAll('.snap.pending').forEach((e) => e.classList.remove('pending')); }
     it.running = false;
