@@ -179,10 +179,27 @@
     if (!S.ctx || !S.game) return;
     const set = S.game.settings || {}, ph = S.game.phase;
     const wantMusic = ph === 'lobby' && set.music !== false;
-    if (wantMusic && !MUSIC.playing()) MUSIC.start(S.ctx, set.music_volume == null ? 0.5 : set.music_volume);
-    if (!wantMusic && MUSIC.playing()) MUSIC.stop();
     const vol = set.music_volume == null ? 0.5 : set.music_volume;
-    if (wantMusic && MUSIC.playing() && S.vol != null && S.vol !== vol) MUSIC.stop();
+    // the quizmaster's own audio file, or the built-in tune
+    const own = set.theme_url && /^(https:|data:audio\/)/.test(set.theme_url) ? set.theme_url : null;
+    if (own) {
+      if (MUSIC.playing()) MUSIC.stop();
+      if (!S.theme || S.theme.dataset.src !== own) {
+        if (S.theme) S.theme.pause();
+        S.theme = new Audio(own); S.theme.loop = true; S.theme.dataset.src = own; S.theme.volume = 0; S.themeVol = 0;
+      }
+      const target = wantMusic ? Math.min(1, vol * 1.25) : 0;
+      // fade in and out, a step every 200ms
+      S.themeVol = target > S.themeVol ? Math.min(target, S.themeVol + 0.06) : Math.max(target, S.themeVol - 0.1);
+      S.theme.volume = S.themeVol;
+      if (wantMusic && S.theme.paused) S.theme.play().catch(() => {});
+      if (!wantMusic && S.themeVol === 0 && !S.theme.paused) { S.theme.pause(); S.theme.currentTime = 0; }
+    } else {
+      if (S.theme) { S.theme.pause(); S.theme = null; }
+      if (wantMusic && !MUSIC.playing()) MUSIC.start(S.ctx, vol);
+      if (!wantMusic && MUSIC.playing()) MUSIC.stop();
+      if (wantMusic && MUSIC.playing() && S.vol != null && S.vol !== vol) MUSIC.stop();
+    }
     S.vol = vol;
     if (ph === 'open' && ring && c && c.seconds && set.ticks !== false) {
       // schedule each tick on the audio clock exactly as the countdown crosses a whole second
