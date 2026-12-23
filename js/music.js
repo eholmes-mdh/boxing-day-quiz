@@ -122,5 +122,28 @@
     for (let n = 0; n < 16 * BARS.length * (loops || 1); n++) play(n, 0.05 + n * STEP);
   }
 
-  window.MUSIC = { start, stop, clock, timeUp, render, playing: () => !!timer };
+  // whoosh as a player flies in, and a bright 'ta-da' sparkle as they land
+  function whoosh(ctx) {
+    if (!ctx) return;
+    const t = ctx.currentTime, len = 0.55;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3200, t + len * 0.8);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t); s.stop(t + len);
+  }
+  function sparkle(ctx) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [84, 88, 91, 96].forEach((m, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * 0.06;
+      o.type = 'sine'; o.frequency.value = hz(m);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.12, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+      o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + 0.55);
+    });
+  }
+
+  window.MUSIC = { start, stop, clock, timeUp, render, whoosh, sparkle, playing: () => !!timer };
 })();

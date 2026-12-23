@@ -200,7 +200,8 @@
     renderRun();
   }
   async function board() { await setGame({ phase: 'board' }); renderRun(); }
-  async function lineup() { await setGame({ phase: 'players' }); renderRun(); }
+  // every press of Meet the players plays the intro (again)
+  async function lineup() { await setGame({ phase: 'players', settings: settings({ intro: Date.now() }) }); renderRun(); }
   async function stats() { await setGame({ phase: 'stats', current: Object.assign({}, S.game.current || {}, { stats: computeStats() }) }); renderRun(); }
 
   // Everything the TV and phones need for the stats screen, worked out here (they can't read answers)

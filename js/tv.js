@@ -77,13 +77,19 @@
 
   function render() {
     const g = S.game, c = g.current || {};
-    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, (g.settings || {}).host_label, (g.settings || {}).host_name, (g.settings || {}).cohost_name, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
+    const key = JSON.stringify([g.phase, g.title, g.subtitle, g.code, (g.settings || {}).host_photo, (g.settings || {}).host_label, (g.settings || {}).host_name, (g.settings || {}).cohost_name, (g.settings || {}).intro, c, S.players.map((p) => [p.id, p.name, p.nickname, p.avatar, p.photo_url]), S.scores.length, S.scores.reduce((a, s) => a + s.delta, 0), S.buzzes.filter((b) => b.question_id === c.id).length]);
     if (key === S.key) return;
     S.key = key;
     const was = S.phase, wasQ = S.qid;
     S.phase = g.phase; S.qid = c.id;
+    // Meet the players: each player flies in big, then lands in their spot
+    const introKey = (g.settings || {}).intro || 0;
+    if (g.phase === 'players' && (was !== 'players' || S.introKey !== introKey)) S.intro = { tok: (S.introTok = (S.introTok || 0) + 1), done: new Set(), active: true };
+    if (g.phase !== 'players' && S.intro) { S.intro = null; S.introTok = (S.introTok || 0) + 1; stage.querySelectorAll('.bigsnap,.introscrim').forEach((e) => e.remove()); }
+    S.introKey = introKey;
     const screen = { lobby, players: lineup, round, open: question, locked: question, reveal: question, board, stats: statsScreen, end }[g.phase] || lobby;
     view.innerHTML = screen(g, c);
+    if (g.phase === 'players' && S.intro && S.intro.active && !S.intro.running) runIntro(S.intro);
     if (g.phase === 'reveal' && (was !== 'reveal' || wasQ !== c.id)) confetti(stage, 90);
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
     if (g.phase === 'board' && was !== 'board') { const top = stage.querySelector('.sp'); if (top) confetti(stage, 50); }
@@ -463,6 +469,56 @@
   }
 
   // Meet the players: a scattered collage of Polaroid snapshots
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function runIntro(it) {
+    it.running = true;
+    const alive = () => S.intro === it && S.game.phase === 'players';
+    await wait(1100);
+    const scrim = document.createElement('div');
+    scrim.className = 'introscrim';
+    stage.appendChild(scrim);
+    const order = S.players.slice();
+    const hold = order.length > 12 ? 1000 : 1500;
+    for (const p of order) {
+      if (!alive()) break;
+      if (it.done.has(p.id)) continue;
+      const card = document.createElement('div');
+      card.className = 'bigsnap';
+      card.style.left = (W / 2 - 200) + 'px';
+      card.innerHTML = `<span class="tape"></span><span class="ph">${avatar(p, 360)}</span><div class="cap" style="font-size:${shown(p).length > 14 ? 36 : 50}px">${esc(shown(p))}</div>${p.nickname && p.name && p.nickname !== p.name ? `<div class="rn">${esc(p.name)}</div>` : '<div class="rn">&nbsp;</div>'}`;
+      stage.appendChild(card);
+      if (S.ctx) MUSIC.whoosh(S.ctx);
+      const tilt = [-4, 3, -2, 4][it.done.size % 4];
+      await card.animate([
+        { transform: `translate(-900px,140px) rotate(-30deg) scale(.35)`, opacity: 0 },
+        { transform: `translate(30px,-10px) rotate(${tilt + 3}deg) scale(1.04)`, opacity: 1, offset: 0.75 },
+        { transform: `translate(0,0) rotate(${tilt}deg) scale(1)`, opacity: 1 }
+      ], { duration: 650, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }).finished.catch(() => {});
+      if (S.ctx) MUSIC.sparkle(S.ctx);
+      await wait(hold);
+      if (!alive()) { card.remove(); break; }
+      const target = view.querySelector(`.snap[data-pid="${p.id}"]`);
+      if (target) {
+        const k = stage.getBoundingClientRect().width / W;
+        const a = card.getBoundingClientRect(), b = target.getBoundingClientRect();
+        const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / k, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / k;
+        const sc = b.width / a.width, end = +target.dataset.tilt || 0;
+        await card.animate([
+          { transform: `translate(0,0) rotate(${tilt}deg) scale(1)` },
+          { transform: `translate(${dx}px,${dy}px) rotate(${end}deg) scale(${sc})` }
+        ], { duration: 600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
+      }
+      it.done.add(p.id);
+      const landed = view.querySelector(`.snap[data-pid="${p.id}"]`);
+      if (landed) { landed.classList.remove('pending'); landed.classList.add('landed'); }
+      card.remove();
+      await wait(120);
+    }
+    scrim.classList.add('out'); setTimeout(() => scrim.remove(), 600);
+    if (S.intro === it) { it.active = false; view.querySelectorAll('.snap.pending').forEach((e) => e.classList.remove('pending')); }
+    it.running = false;
+  }
+
   function lineup(g) {
     const ps = S.players;
     if (!ps.length) return lobby(g);
@@ -486,7 +542,8 @@
       const rowX = x0 + (cols - inRow) * (cw + gx) / 2;
       const tilt = [-5, 3, -2, 6, -4, 2, -6, 4][(i * 3 + row) % 8];
       const jx = [6, -8, 4, -5, 9, -3][i % 6], jy = [-6, 8, -3, 5, -9, 4][i % 6];
-      return `<div class="snap" style="--r:${tilt}deg;left:${(rowX + col * (cw + gx) + jx).toFixed(0)}px;top:${(y0 + row * (ch + gy) + jy).toFixed(0)}px;width:${cw.toFixed(0)}px;transform:rotate(${tilt}deg);animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><span class="tape"></span><span class="ph">${avatar(p, Math.round(ph))}</span><div class="cap" style="font-size:${Math.max(10, Math.floor(Math.min(cw * 0.13, (cw - 18) / (0.66 * Math.max(1, shown(p).length)))))}px">${esc(shown(p))}</div><div class="rn">${p.nickname ? esc(p.name) : '&nbsp;'}</div></div>`;
+      const pend = S.intro && S.intro.active && !S.intro.done.has(p.id);
+      return `<div class="snap${pend ? ' pending' : ''}" data-pid="${p.id}" data-tilt="${tilt}" style="--r:${tilt}deg;left:${(rowX + col * (cw + gx) + jx).toFixed(0)}px;top:${(y0 + row * (ch + gy) + jy).toFixed(0)}px;width:${cw.toFixed(0)}px;transform:rotate(${tilt}deg);animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><span class="tape"></span><span class="ph">${avatar(p, Math.round(ph))}</span><div class="cap" style="font-size:${Math.max(10, Math.floor(Math.min(cw * 0.13, (cw - 18) / (0.66 * Math.max(1, shown(p).length)))))}px">${esc(shown(p))}</div><div class="rn">${p.nickname ? esc(p.name) : '&nbsp;'}</div></div>`;
     }).join('');
     const title = 'Meet the players';
     const qm = (src, name, x, y, r, d, zoom) => `<div class="snap qm" style="--r:${r}deg;left:${x}px;top:${y}px;width:132px;transform:rotate(${r}deg);animation-delay:${d}s"><span class="tape"></span><span class="ph" role="img" aria-label="${name}" style="width:112px;height:112px;background:url(${src}) ${zoom} no-repeat,radial-gradient(circle at 50% 30%,#D7263D,#5A0A16)"></span><div class="cap" style="${name.length > 12 ? 'white-space:normal;overflow-wrap:anywhere;font-size:' + (name.length > 22 ? 13 : 14) + 'px' : 'font-size:' + (name.length > 8 ? 15 : 19) + 'px'}">${esc(name)}</div><div class="rn">&nbsp;</div></div>`;

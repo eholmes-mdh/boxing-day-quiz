@@ -6,7 +6,7 @@
 <title>TV · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=64">
+<link rel="stylesheet" href="css/app.css?v=65">
 <style>
 html,body{height:100%;overflow:hidden;background:#05070F}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -64,7 +64,19 @@ html,body{height:100%;overflow:hidden;background:#05070F}
 .snap.qm .rn{display:none}
 .snap .tape{position:absolute;top:-12px;left:50%;width:70px;height:24px;margin-left:-35px;background:rgba(255,241,201,.75);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 @keyframes snapin{from{opacity:0;transform:translateY(40px) rotate(var(--r)) scale(.7)}to{opacity:1;transform:rotate(var(--r))}}
-@media (prefers-reduced-motion:reduce){.snap{animation:none}}
+.snap.pending{visibility:hidden;animation:none}
+.snap.landed{animation:none}
+.introscrim{position:absolute;inset:0;z-index:3;background:radial-gradient(700px 520px at 50% 50%,rgba(0,0,0,.25),rgba(5,7,15,.72));animation:fadein .5s both;pointer-events:none}
+.introscrim.out{animation:fadeout .5s both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes fadeout{from{opacity:1}to{opacity:0}}
+.bigsnap{position:absolute;top:96px;width:400px;z-index:4;background:#FFF8EC;border-radius:8px;padding:20px 20px 0;box-shadow:0 30px 70px rgba(0,0,0,.6);transform-origin:50% 50%;opacity:0}
+.bigsnap .ph{display:block;border-radius:4px;overflow:hidden}
+.bigsnap .ph .av{border-radius:4px !important;box-shadow:none !important}
+.bigsnap .cap{font-family:'Luckiest Guy',Impact,sans-serif;color:#B3121F;text-align:center;line-height:1.05;padding:14px 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bigsnap .rn{font:600 22px Inter,sans-serif;color:#6B5A48;text-align:center;padding-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bigsnap .tape{position:absolute;top:-16px;left:50%;width:110px;height:32px;margin-left:-55px;background:rgba(255,241,201,.8);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+@media (prefers-reduced-motion:reduce){.snap{animation:none}.bigsnap{transition:none}}
 </style>
 </head>
 <body>
@@ -73,12 +85,12 @@ html,body{height:100%;overflow:hidden;background:#05070F}
 <audio id="clip" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/vendor/qrcode.js"></script>
-<script src="js/config.js?v=64"></script>
-<script src="js/db.js?v=64"></script>
-<script src="js/ui.js?v=64"></script>
-<script src="js/sounds.js?v=64"></script>
-<script src="js/music.js?v=64"></script>
-<script src="js/snow.js?v=64"></script>
-<script src="js/tv.js?v=64"></script>
+<script src="js/config.js?v=65"></script>
+<script src="js/db.js?v=65"></script>
+<script src="js/ui.js?v=65"></script>
+<script src="js/sounds.js?v=65"></script>
+<script src="js/music.js?v=65"></script>
+<script src="js/snow.js?v=65"></script>
+<script src="js/tv.js?v=65"></script>
 </body>
 </html>
