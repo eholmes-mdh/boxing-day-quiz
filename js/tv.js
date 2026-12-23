@@ -342,13 +342,14 @@
       const p = P(st.awards[k].id);
       return `<div style="flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-top:3px solid ${col}">${avatar(p, 58)}<div style="min-width:0"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:${col}">${t}</div><div class="q" style="font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div><div style="font-size:15px;color:var(--soft)">${esc(st.awards[k].value)}</div></div></div>`;
     }).join('');
-    const rows = st.players.slice(0, 7);
+    // everyone is shown; past 7 players the bars go into two columns
+    const rows = st.players, two = rows.length > 7, perCol = two ? Math.ceil(rows.length / 2) : rows.length;
     const top = Math.max(1, ...rows.map((p) => p.byRound.reduce((a, v) => a + Math.max(0, v), 0)));
-    const rh = Math.max(38, Math.min(66, Math.floor((cards ? 330 : 470) / rows.length))), bh = Math.round(rh * 0.5), av = Math.min(48, rh - 6);
+    const rh = Math.max(two ? 28 : 38, Math.min(66, Math.floor((cards ? 330 : 470) / perCol))), bh = Math.round(rh * 0.5), av = Math.min(48, rh - 6);
     const bars = rows.map((r) => {
       const p = P(r.id); if (!p) return '';
       const segs = r.byRound.map((v, i) => v > 0 ? `<i style="display:block;height:100%;width:${(100 * v / top).toFixed(2)}%;background:${RC[i % RC.length]};border-right:2px solid #0B0F1D" title="${esc(st.rounds[i].name)}: ${v}"></i>` : '').join('');
-      return `<div style="display:flex;align-items:center;gap:12px;height:${rh}px">${avatar(p, av)}<div style="width:160px;flex:none;font-weight:700;font-size:${rh > 50 ? 20 : 17}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div><div style="flex:1;height:${bh}px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06);display:flex">${segs}</div><div class="q" style="width:58px;text-align:right;font-size:${rh > 50 ? 26 : 21}px">${r.score}</div></div>`;
+      return `<div style="display:flex;align-items:center;gap:12px;height:${rh}px">${avatar(p, av)}<div style="width:${two ? 112 : 160}px;flex:none;font-weight:700;font-size:${rh > 50 ? 20 : rh > 36 ? 17 : 15}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div><div style="flex:1;height:${bh}px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06);display:flex">${segs}</div><div class="q" style="width:${two ? 44 : 58}px;flex:none;text-align:right;font-size:${rh > 50 ? 26 : rh > 36 ? 21 : 18}px">${r.score}</div></div>`;
     }).join('');
     const legend = st.rounds.map((r, i) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:14px;color:var(--soft)"><i style="width:12px;height:12px;border-radius:3px;background:${RC[i % RC.length]}"></i>${esc(r.name)}</span>`).join('');
     const fact = (title, f, col) => f ? `<div style="padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:${col}">${title}</div><div style="font-size:17px;font-weight:600;margin:6px 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(f.text)}</div><div style="font-size:15px;color:var(--soft)">${f.got === 0 ? 'Nobody got it!' : f.got === f.of ? 'Everyone got it' : `Only ${f.got} of ${f.of} got it`}</div></div>` : '';
@@ -361,9 +362,9 @@
           <div style="text-align:right;margin-left:18px"><div class="q" style="font-size:34px;color:var(--gold)">${st.points}</div><div style="font-size:14px;color:var(--soft)">points scored</div></div></div>
         ${cards ? `<div style="display:flex;gap:14px">${cards}</div>` : ''}
         <div style="flex:1;display:flex;gap:24px;min-height:0">
-          <div style="flex:1.7;min-width:0;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
+          <div style="flex:${two ? 2.6 : 1.7};min-width:0;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px">
             <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--gold)">POINTS BY ROUND</div><div>${legend}</div></div>
-            <div style="display:flex;flex-direction:column;gap:2px;margin-top:4px">${bars}</div>
+            <div style="${two ? `display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(${perCol},${rh}px);column-gap:22px;row-gap:2px` : 'display:flex;flex-direction:column;gap:2px'};margin-top:4px">${bars}</div>
           </div>
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">${fact('TOUGHEST QUESTION', st.toughest, '#FF5A6E')}${factEasy(st.easiest)}</div>
         </div>
