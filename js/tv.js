@@ -387,7 +387,14 @@
     if (!now.length) return lobby(g);
     const prev = c && c.round > 1 ? ranked(S.players, S.scores, c.round - 1) : null;
     const top = Math.max(1, now[0].score), lead = now[0];
-    const rows = now.slice(0, 8);
+    // everyone is shown: one roomy column for up to 8, then two tighter columns
+    const two = now.length > 8, perCol = Math.ceil(now.length / 2);
+    const rows = now;
+    const rowH = two ? Math.min(66, Math.floor((520 - 8 * (perCol - 1)) / perCol)) : 0, av = two ? Math.max(26, Math.min(40, rowH - 14)) : 48;
+    const move = (p, i) => { const was = prev ? prev.findIndex((q) => q.id === p.id) : i, d = was - i; return `<div style="width:${two ? 40 : 60}px;flex:none;text-align:right;font-size:${two ? 13 : 15}px;font-weight:600;color:${d > 0 ? 'var(--green)' : d < 0 ? '#FB7185' : '#6B7393'}">${prev ? (d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '–') : ''}</div>`; };
+    const compact = two ? `<div class="lb" style="display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(${perCol},${rowH}px);gap:8px 14px;align-content:start">${rows.map((p, i) => `<div class="lbr ${i === 0 ? 'top' : ''}" style="gap:10px;padding:0 14px 0 10px;border-radius:14px;min-width:0"><div class="q" style="width:26px;flex:none;font-size:${rowH > 50 ? 20 : 17}px;color:${i === 0 ? 'var(--gold)' : 'var(--muted)'}">${p.rank}</div>${avatar(p, av)}
+              <div style="flex:1;min-width:0;font-size:${rowH > 50 ? 18 : 16}px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div>${move(p, i)}
+              <div class="q" style="width:54px;flex:none;text-align:right;font-size:${rowH > 50 ? 24 : 20}px">${p.score}</div></div>`).join('')}</div>` : '';
     return `${glow('radial-gradient(800px 520px at 18% 30%,#3A2C0C 0%,#090C17 70%)')}
       <div class="scr" style="gap:26px">
         <div class="hdr"><div class="grow"><div class="logo" style="font-size:16px;color:var(--soft)">${HOLLY}${esc(g.title)}</div><h1 class="q" style="font-size:44px;margin-top:6px">${c && c.round ? 'Standings after round ' + c.round : 'Standings'}</h1></div></div>
@@ -398,14 +405,14 @@
             <div class="q" style="font-size:30px">${esc(shown(lead))}</div><div style="color:var(--soft)">${lead.nickname ? esc(lead.name) : ''}</div>
             <div class="q" style="font-weight:800;font-size:64px;line-height:1;color:var(--gold);margin-top:6px">${lead.score}</div><div style="color:var(--soft);font-size:15px">points</div>
           </div>
-          <div class="lb">${rows.map((p, i) => {
+          ${two ? compact : `<div class="lb">${rows.map((p, i) => {
             const was = prev ? prev.findIndex((q) => q.id === p.id) : i, d = was - i;
             return `<div class="lbr ${i === 0 ? 'top' : ''}"><div class="q" style="width:34px;font-size:24px;color:${i === 0 ? 'var(--gold)' : 'var(--muted)'}">${p.rank}</div>${avatar(p, 48)}
               <div style="width:200px;flex:none"><div style="font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shown(p))}</div><div style="font-size:15px;color:var(--muted)">${p.nickname ? esc(p.name) : ''}</div></div>
               <div class="bar2"><i style="width:${Math.max(0, Math.round(100 * p.score / top))}%"></i></div>
               <div style="width:60px;text-align:right;font-size:15px;font-weight:600;color:${d > 0 ? 'var(--green)' : d < 0 ? '#FB7185' : '#6B7393'}">${prev ? (d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '–') : ''}</div>
               <div class="q" style="width:70px;text-align:right;font-size:28px">${p.score}</div></div>`;
-          }).join('')}${now.length > 8 ? `<div class="muted" style="text-align:center">+ ${now.length - 8} more</div>` : ''}</div>
+          }).join('')}</div>`}
         </div></div>`;
   }
   const spark = (x, y, z, d) => `<svg class="sp" aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24" style="left:${x}px;top:${y}px;animation-delay:${d}s"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="#F6C453"/></svg>`;
