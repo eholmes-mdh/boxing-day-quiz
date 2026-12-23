@@ -8,6 +8,11 @@
   const SNOW = '';
   const view = document.createElement('div');
   stage.innerHTML = ''; stage.appendChild(view);
+  // videos (like a trailer to open a round) play on top of everything, full screen with sound
+  const vid = document.createElement('video');
+  vid.setAttribute('playsinline', ''); vid.preload = 'auto';
+  vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:5;display:none';
+  stage.appendChild(vid);
   SNOWFX.start(stage, { area: 5200 });
   // The stage is always 720 tall; its width follows the window so wide screens are filled edge to edge.
   let W = 1280;
@@ -46,7 +51,7 @@
       soundtrack(stage.querySelector('.ring'), S.game.current);
       clip.play().catch(() => {}); clip.pause();
       if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-      playClip(true);
+      playClip(true); playVideo(true);
     };
     setInterval(tick, 200);
   }
@@ -71,7 +76,7 @@
     if (g.phase === 'reveal' && (was !== 'reveal' || wasQ !== c.id)) confetti(stage, 90);
     if (g.phase === 'end' && was !== 'end') { confetti(stage, 140); setTimeout(() => confetti(stage, 120), 1800); }
     if (g.phase === 'board' && was !== 'board') { const top = stage.querySelector('.sp'); if (top) confetti(stage, 50); }
-    playClip(false);
+    playClip(false); playVideo(false);
     if (c.mode === 'hum' && c.spin && g.phase === 'open' && stage.querySelector('#spin-av')) spin(c);
     // Game-show buzzer on the TV when the first person buzzes in (and again if you clear buzzes)
     const firstB = c.type === 'buzzer' && g.phase === 'open' ? S.buzzes.find((b) => b.question_id === c.id && b.player_id !== c.hummer) : null;
@@ -154,6 +159,22 @@
     const p = S.players.find((x) => x.id === pid);
     window.__bdqLastSound = (p && p.sound) || 'buzzer';
     if (S.ctx) SOUNDS.play(window.__bdqLastSound);
+  }
+
+  function playVideo(force) {
+    const c = S.game && S.game.current;
+    const want = c && c.type === 'video' && c.media_url && S.game.phase === 'open' ? c.media_url : null;
+    if (!want) { if (!vid.paused) vid.pause(); vid.style.display = 'none'; return; }
+    vid.style.display = 'block';
+    const key = c.id + ':' + (c.play || 0);
+    if (force || vid.dataset.k !== key) {
+      vid.dataset.k = key;
+      if (vid.getAttribute('src') !== want) vid.src = want;
+      vid.currentTime = 0;
+      if (!c.paused) vid.play().catch(() => {});
+    }
+    if (c.paused && !vid.paused) vid.pause();
+    if (!c.paused && vid.paused && !vid.ended && S.ctx) vid.play().catch(() => {});
   }
 
   function playClip(force) {

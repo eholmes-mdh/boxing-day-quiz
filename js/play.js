@@ -130,6 +130,7 @@
 
   function qView(g, c) {
     const open = g.phase === 'open', rev = g.phase === 'reveal';
+    if (c.type === 'video') return `<div class="wait"><div class="eyebrow" style="font-size:15px">ROUND ${c.round} · ${esc(c.round_name)}</div><div class="big" style="font-size:34px">Eyes on the TV</div><p class="muted" style="margin:0">${esc(c.text || 'Watch the video')}</p></div>`;
     const top = `<div class="row" style="gap:10px;flex-wrap:nowrap"><div class="bar grow"><i id="tb" style="width:100%"></i></div><div class="small" id="tl" style="font-weight:600;color:var(--soft);font-size:14px"></div></div>
       <div class="muted" style="font-size:14px;font-weight:600">Round ${c.round} · Question ${c.n} of ${c.of}</div><h1>${esc(c.text)}</h1>`;
     const mine = myQ(c.id);

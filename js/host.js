@@ -5,7 +5,7 @@
   const app = $('#app');
   const S = { tab: 'run', games: [], game: null, players: [], questions: [], scores: [], answers: [], buzzes: [], pf: null, qf: null, unsub: null, lockSent: null };
   const CODES = ['HOLLY', 'ROBIN', 'TINSEL', 'FROST', 'CAROL', 'BAUBLE', 'SPROUT', 'CRACKER', 'JINGLE', 'COCOA', 'SLEIGH', 'STAR'];
-  const TYPES = { choice: 'Multiple choice', text: 'Typed answer', buzzer: 'Buzzer', loud: 'Out loud', hum: 'Hum it' };
+  const TYPES = { choice: 'Multiple choice', text: 'Typed answer', buzzer: 'Buzzer', loud: 'Out loud', hum: 'Hum it', video: 'Video (no answers)' };
   const PHASES = { players: 'Players line-up', stats: 'Stats on TV', lobby: 'Splash screen', round: 'Round title', open: 'Question open', locked: 'Answers locked', reveal: 'Answer revealed', board: 'Leaderboard', end: 'Final results' };
 
   function toast(msg) {
@@ -128,7 +128,7 @@
   const qScore = (qid, pid) => S.scores.filter((s) => s.question_id === qid && s.player_id === pid).reduce((a, s) => a + s.delta, 0);
 
   function publicCopy(q, extra) {
-    const r = inRound(q);
+    const r = inRound(q).filter((x) => x.type !== 'video');
     return Object.assign({
       id: q.id, round: q.round, round_name: q.round_name, n: r.findIndex((x) => x.id === q.id) + 1, of: r.length,
       type: q.type, text: q.text, options: q.type === 'choice' ? q.options : [], media_url: q.media_url, media_type: q.media_type,
@@ -206,7 +206,7 @@
   // Everything the TV and phones need for the stats screen, worked out here (they can't read answers)
   function computeStats() {
     const opened = (S.game.settings || {}).opened || {};
-    const asked = S.questions.filter((q) => opened[q.id]);
+    const asked = S.questions.filter((q) => opened[q.id] && q.type !== 'video');
     const roundIds = [...new Set(asked.map((q) => q.round))].sort((a, b) => a - b);
     const rounds = roundIds.map((r) => ({ round: r, name: (S.questions.find((q) => q.round === r) || {}).round_name || 'Round ' + r }));
     const rk = ranked(S.players, S.scores);
@@ -250,7 +250,7 @@
     if (qAt(i).round !== qAt(i - 1).round) return showRound(i);
     return openQ(i);
   }
-  async function replay() { await setGame({ current: Object.assign({}, S.game.current, { play: (S.game.current.play || 0) + 1 }) }); }
+  async function replay() { await setGame({ current: Object.assign({}, S.game.current, { play: (S.game.current.play || 0) + 1, paused: false }) }); }
 
   async function mark(pid, q, delta, note) {
     await DB.remove('scores', { game_id: S.game.id, question_id: q.id, player_id: pid });
@@ -291,7 +291,7 @@
       lobby: `<button class="btn gold" data-act="round">Start the quiz</button><button class="btn" data-act="lineup">Show the players</button>`,
       players: `<button class="btn gold" data-act="round">Start the quiz</button><button class="btn" data-act="splash">Back to splash</button>`,
       round: `<button class="btn gold" data-act="open">Open question ${S.game.current && S.game.current.round === q.round ? inRound(q).findIndex((x) => x.id === q.id) + 1 : ''}</button>`,
-      open: `<button class="btn gold" data-act="lock">${['buzzer', 'loud', 'hum'].includes(q.type) ? 'Close question' : 'Lock answers now'}</button>${q.media_type === 'audio' ? '<button class="btn" data-act="replay">Replay clip on TV</button>' : ''}`,
+      open: q.type === 'video' ? `${nextBtn}<button class="btn" data-act="replay">Play again from the start</button><button class="btn" data-act="vpause">Pause / play</button>` : `<button class="btn gold" data-act="lock">${['buzzer', 'loud', 'hum'].includes(q.type) ? 'Close question' : 'Lock answers now'}</button>${q.media_type === 'audio' ? '<button class="btn" data-act="replay">Replay clip on TV</button>' : ''}`,
       locked: `<button class="btn gold" data-act="reveal">Reveal answer</button><button class="btn" data-act="restart">Restart question</button>`,
       reveal: `${nextBtn}<button class="btn" data-act="board">Show leaderboard</button><button class="btn" data-act="stats">Show stats</button>`,
       board: `${nextBtn}<button class="btn" data-act="stats">Show stats</button>`,
@@ -345,6 +345,7 @@
 
   function live(q) {
     const ph = S.game.phase, c = S.game.current, players = S.players;
+    if (q.type === 'video') return `<h2 style="font-size:20px">Video playing on the TV</h2><p class="muted" style="margin:0">It plays once with sound. When it ends, press <b>${pos() >= S.questions.length - 1 ? 'Final results' : 'Next question'}</b>. Nobody answers and there are no points.</p>`;
     if (q.type === 'choice') {
       const a = latest(q.id), got = players.filter((p) => a[p.id]);
       return `<div class="row"><h2 style="font-size:20px" class="grow">Answers in: ${got.length} of ${players.length}</h2></div><div class="list">${players.map((p) => {
@@ -392,7 +393,7 @@
     const q = qAt(pos());
     const acts = {
       import: () => importStarter(), 'tab-questions': () => { S.tab = 'questions'; renderShell(); },
-      round: () => showRound(pos()), open: () => openQ(pos()), lock, reveal, next, board, stats, lineup, finish, splash, replay, restart: restartQ,
+      round: () => showRound(pos()), open: () => openQ(pos()), lock, reveal, next, board, stats, lineup, finish, splash, replay, restart: restartQ, vpause: async () => setGame({ current: Object.assign({}, S.game.current, { paused: !S.game.current.paused }) }),
       prev: () => showRound(Math.max(0, pos() - 1)), skip: () => showRound(Math.min(S.questions.length - 1, pos() + 1)),
       undo, clearbuzz: clearBuzz
     };
@@ -527,16 +528,17 @@
         <div><label for="q-correct">Correct answer</label><select id="q-correct">${'ABCD'.split('').map((l) => `<option ${f.answer === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
       <div id="q-ans"><label for="q-answer">Answer</label><input id="q-answer" type="text" value="${esc(f.type === 'choice' ? '' : f.answer || '')}" placeholder="What you’ll accept"></div>
       <div id="q-partswrap"><label for="q-parts">Mark in parts (optional)</label><textarea id="q-parts" rows="3" placeholder="One per line, e.g.&#10;Japan&#10;Brazil">${esc(partsOf(f).join('\n'))}</textarea><div class="small muted" style="margin-top:6px">For answers with several bits. You tick each part a player gets, and the points are shared between the parts.</div></div>
-      <div><label>Picture or sound clip (optional)</label><div class="row"><label class="btn small" for="q-media" style="margin:0">${f.media_url ? 'Replace file' : 'Add a file'}</label><input id="q-media" type="file" accept="image/*,audio/*" class="hidden">${f.media_url ? '<button class="btn small" id="q-nomedia">Remove</button>' : ''}</div>
-        ${f.media_url ? `<div class="media" style="margin-top:10px">${f.media_type === 'audio' ? `<audio controls src="${esc(f.media_url)}"></audio>` : `<img src="${esc(f.media_url)}" alt="">`}</div>` : ''}</div>
+      <div><label>Picture or sound clip (optional)</label><div class="row"><label class="btn small" for="q-media" style="margin:0">${f.media_url ? 'Replace file' : 'Add a file'}</label><input id="q-media" type="file" accept="image/*,audio/*,video/*" class="hidden">${f.media_url ? '<button class="btn small" id="q-nomedia">Remove</button>' : ''}</div>
+        ${f.media_url ? `<div class="media" style="margin-top:10px">${f.media_type === 'audio' ? `<audio controls src="${esc(f.media_url)}"></audio>` : f.media_type === 'video' ? `<video controls preload="metadata" src="${esc(f.media_url)}" style="width:100%;max-height:220px;border-radius:12px;background:#000"></video>` : `<img src="${esc(f.media_url)}" alt="">`}</div>` : ''}</div>
       <div class="row"><div class="grow" id="q-secwrap"><label for="q-sec">Seconds</label><input id="q-sec" type="number" min="5" max="300" value="${f.seconds}"></div><div class="grow"><label for="q-pts">Points</label><input id="q-pts" type="number" min="1" max="100" value="${f.points}"></div></div>
       <div><label for="q-notes">Note for you (optional)</label><input id="q-notes" type="text" value="${esc(f.notes || '')}" placeholder="e.g. accept Satsuma too"></div>
       <div class="row"><button class="btn gold grow" id="q-save">${f.id ? 'Save changes' : 'Add question'}</button>${f.id ? '<button class="btn" id="q-cancel">Cancel</button>' : ''}</div>`;
-    const help = { choice: 'Players tap A, B, C or D. Scored automatically.', text: 'Players type an answer. You mark each one.', buzzer: 'First to buzz answers out loud. You judge it.', loud: 'No phones. You award points by hand.', hum: 'One player sees the song on their phone and hums it. Everyone else buzzes in. The hummer gets half points when someone guesses.' };
+    const help = { choice: 'Players tap A, B, C or D. Scored automatically.', text: 'Players type an answer. You mark each one.', buzzer: 'First to buzz answers out loud. You judge it.', loud: 'No phones. You award points by hand.', hum: 'One player sees the song on their phone and hums it. Everyone else buzzes in. The hummer gets half points when someone guesses.', video: 'Plays a video on the TV with sound, such as a trailer to start a round. No answers or points. Add the video file below.' };
     const sync = () => {
       const t = $('#q-type').value;
       $('#q-opts').classList.toggle('hidden', t !== 'choice');
-      $('#q-ans').classList.toggle('hidden', t === 'choice');
+      $('#q-ans').classList.toggle('hidden', t === 'choice' || t === 'video');
+      $('#q-pts').closest('.grow').classList.toggle('hidden', t === 'video');
       $('#q-partswrap').classList.toggle('hidden', !['text', 'loud'].includes(t));
       $('#q-secwrap').classList.toggle('hidden', !['choice', 'text'].includes(t));
       $('#q-typehelp').textContent = help[t];
@@ -551,10 +553,11 @@
     };
     $('#q-media').onchange = (e) => safe(async () => {
       keep(); const file = e.target.files[0]; if (!file) return;
-      const audio = /^audio\//.test(file.type);
-      if (DB.mode === 'demo' && audio && file.size > 1500000) return toast('In demo mode keep clips under 1.5 MB. Go live for bigger files.');
+      const audio = /^audio\//.test(file.type), video = /^video\//.test(file.type);
+      if (DB.mode === 'demo' && (audio || video) && file.size > 1500000) return toast('In demo mode keep clips under 1.5 MB. Go live for bigger files.');
+      if (file.size > 45000000) return toast('That file is too big (over 45 MB)');
       toast('Uploading…');
-      f.media_url = await DB.upload(audio ? file : await shrinkImage(file, 1600)); f.media_type = audio ? 'audio' : 'image';
+      f.media_url = await DB.upload(audio || video ? file : await shrinkImage(file, 1600)); f.media_type = audio ? 'audio' : video ? 'video' : 'image';
       renderQuestionForm();
     });
     if ($('#q-nomedia')) $('#q-nomedia').onclick = () => { keep(); f.media_url = null; f.media_type = null; renderQuestionForm(); };
@@ -563,6 +566,7 @@
       keep();
       if (!f.text) return toast('Write the question first');
       if (f.type === 'choice' && f.options.some((o) => !o)) return toast('Fill in all four options');
+      if (f.type === 'video' && f.media_type !== 'video') return toast('Add the video file first');
       const row = { round: f.round, round_name: f.round_name, type: f.type, text: f.text, options: f.type === 'choice' ? f.options : (['text', 'loud'].includes(f.type) ? f.parts : []), answer: f.answer || null, media_url: f.media_url, media_type: f.media_type, seconds: f.seconds, points: f.points, notes: f.notes || null };
       if (f.id) await DB.update('questions', { id: f.id }, row);
       else {
@@ -586,7 +590,7 @@
     $('#qlist').innerHTML = rounds.map((r) => {
       const list = S.questions.filter((q) => q.round === r);
       return `<div class="panel" style="margin-bottom:16px"><div class="row" style="flex-wrap:nowrap"><h2 style="font-size:20px;margin:0;min-width:0" class="grow">Round ${r} · ${esc(list[0].round_name)}</h2><button class="btn small danger" data-rdel="${r}" style="flex:none">Delete round</button></div>${list.map((q, k) => `<div class="qrow"><span class="n">${k + 1}</span><div class="grow"><div>${esc(q.text)}</div>
-        <div class="small muted" style="margin-top:4px"><span class="badge">${TYPES[q.type]}</span> ${q.media_type ? `<span class="badge">${q.media_type === 'audio' ? 'Sound clip' : 'Picture'}</span>` : ''} Answer: ${esc(q.type === 'choice' ? q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '') : q.answer || '—')}${partsOf(q).length > 1 ? ` <span class="badge">${partsOf(q).length} parts</span>` : ''}</div></div>
+        <div class="small muted" style="margin-top:4px"><span class="badge">${TYPES[q.type]}</span> ${q.media_type ? `<span class="badge">${q.media_type === 'audio' ? 'Sound clip' : q.media_type === 'video' ? 'Video' : 'Picture'}</span>` : ''} ${q.type === 'video' ? '' : 'Answer: '}${q.type === 'video' ? '' : esc(q.type === 'choice' ? q.answer + '. ' + (q.options['ABCD'.indexOf(q.answer)] || '') : q.answer || '—')}${partsOf(q).length > 1 ? ` <span class="badge">${partsOf(q).length} parts</span>` : ''}</div></div>
         <div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn small icon" data-up="${q.id}" aria-label="Move up" ${k === 0 ? 'disabled' : ''}>↑</button><button class="btn small icon" data-down="${q.id}" aria-label="Move down" ${k === list.length - 1 ? 'disabled' : ''}>↓</button>
         <button class="btn small" data-qedit="${q.id}">Edit</button><button class="btn small icon" data-qdel="${q.id}" aria-label="Delete question">✕</button></div></div>`).join('')}</div>`;
     }).join('') || '<div class="panel"><p class="muted" style="margin:0">No questions yet. Write one, or load the starter pack.</p></div>';
@@ -631,14 +635,14 @@
     pack.rounds.forEach((r, ri) => r.questions.forEach((q, qi) => rows.push({
       game_id: S.game.id, round: offset + ri + 1, round_name: r.name, idx: qi, type: q.type || r.type || 'choice', text: q.text,
       options: q.options || [], answer: q.answer, media_url: null, media_type: null, seconds: q.seconds || r.seconds || 20, points: q.points || r.points || 10, notes: q.notes || null,
-      _media: q.image || q.audio || null
+      _media: q.image || q.audio || q.video || null
     })));
     // pictures and sound clips travel inside the pack; upload them first
-    const withMedia = rows.filter((r) => r._media && /^data:(image|audio)\//.test(r._media));
+    const withMedia = rows.filter((r) => r._media && /^data:(image|audio|video)\//.test(r._media));
     if (withMedia.length) toast('Uploading ' + withMedia.length + (withMedia.length === 1 ? ' file…' : ' files…'));
     for (const r of withMedia) {
       const blob = await (await fetch(r._media)).blob();
-      const kind = blob.type.startsWith('audio/') ? 'audio' : 'image';
+      const kind = blob.type.startsWith('audio/') ? 'audio' : blob.type.startsWith('video/') ? 'video' : 'image';
       const ext = (blob.type.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
       r.media_url = await DB.upload(new File([blob], 'question.' + ext, { type: blob.type }));
       r.media_type = kind;
