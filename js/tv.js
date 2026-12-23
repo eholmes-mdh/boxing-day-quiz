@@ -606,6 +606,35 @@
       ], { duration: 550, easing: 'cubic-bezier(.6,0,.8,.4)', fill: 'forwards' }).finished.catch(() => {});
       fin.remove();
     }
+    // Let's... get... ready... to... QUIZ!
+    if (alive()) {
+      await wait(300);
+      const words = ['Let’s', 'get', 'ready', 'to', 'QUIZ!'];
+      const line = document.createElement('div');
+      line.className = 'introbanner';
+      line.style.cssText = 'top:270px;gap:20px;align-items:baseline;flex-wrap:nowrap';
+      line.innerHTML = words.map((w, i) => `<h1 class="toon" style="font-size:${Math.round((i === 4 ? 1.55 : 1) * Math.min(84, W * 0.056))}px;opacity:0;${i === 4 ? 'color:#F6C453' : ''}"><span class="bk" aria-hidden="true">${w}</span><span class="fr">${w}</span></h1>`).join('');
+      stage.appendChild(line);
+      const els = [...line.children];
+      for (const [i, el] of els.entries()) {
+        if (!alive()) break;
+        const last = i === els.length - 1;
+        if (S.ctx) MUSIC.thump(S.ctx, last);
+        el.animate([
+          { transform: `scale(${last ? 4 : 3}) rotate(${i % 2 ? 8 : -8}deg)`, opacity: 0 },
+          { transform: `scale(.9) rotate(${i % 2 ? -3 : 3}deg)`, opacity: 1, offset: 0.7 },
+          { transform: `scale(1) rotate(${last ? -4 : i % 2 ? 2 : -2}deg)`, opacity: 1 }
+        ], { duration: last ? 520 : 380, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+        if (last) {
+          await wait(380);
+          if (alive()) { const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), k = sr.width / W; sparkleBurst((r.left + r.width / 2 - sr.left) / k, (r.top + r.height / 2 - sr.top) / k); confetti(stage, 120); if (S.ctx) MUSIC.sparkle(S.ctx); }
+          stage.animate([{ transform: stage.style.transform + ' translate(0,0)' }, { transform: stage.style.transform + ' translate(-6px,4px)' }, { transform: stage.style.transform + ' translate(5px,-3px)' }, { transform: stage.style.transform + ' translate(0,0)' }], { duration: 260 });
+        } else await wait(520);
+      }
+      await wait(2600);
+      await line.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 450, fill: 'forwards' }).finished.catch(() => {});
+      line.remove();
+    }
     scrim.classList.add('out'); setTimeout(() => scrim.remove(), 600);
     if (S.intro === it) { it.active = false; view.querySelectorAll('.snap.pending').forEach((e) => e.classList.remove('pending')); }
     it.running = false;

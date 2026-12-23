@@ -145,5 +145,18 @@
     });
   }
 
-  window.MUSIC = { start, stop, clock, timeUp, render, whoosh, sparkle, playing: () => !!timer };
+  // a punchy 'boom' for each word slamming in
+  function thump(ctx, big) {
+    if (!ctx) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(big ? 160 : 120, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25);
+    g.gain.setValueAtTime(big ? 0.9 : 0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (big ? 0.6 : 0.3));
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.7);
+    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const f = ctx.createBiquadFilter(), ng = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 1800; ng.gain.value = big ? 0.35 : 0.22;
+    n.buffer = b; n.connect(f); f.connect(ng); ng.connect(ctx.destination); n.start(t);
+  }
+
+  window.MUSIC = { start, stop, clock, timeUp, render, whoosh, sparkle, thump, playing: () => !!timer };
 })();
