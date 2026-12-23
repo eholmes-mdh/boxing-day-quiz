@@ -312,7 +312,7 @@
     const r = inRound(q), n = r.findIndex((x) => x.id === q.id) + 1;
     const showing = c && c.id === q.id;
     const opts = q.type === 'choice' ? `<div class="opts">${q.options.map((o, k) => `<div class="opt ${'ABCD'[k] === q.answer ? 'right' : ''}"><b>${'ABCD'[k]}</b> ${esc(o)}</div>`).join('')}</div>` : '';
-    const media = q.media_url ? `<div class="media">${q.media_type === 'audio' ? `<audio controls src="${esc(q.media_url)}"></audio>` : `<img src="${esc(q.media_url)}" alt="Question picture">`}</div>` : '';
+    const media = q.media_url ? `<div class="media">${q.media_type === 'audio' ? `<audio controls src="${esc(q.media_url)}"></audio>` : q.media_type === 'video' ? `<video muted controls preload="metadata" src="${esc(q.media_url)}#t=1" style="width:100%;max-width:360px;max-height:200px;border-radius:12px;background:#000;display:block"></video><div class="small muted" style="margin-top:4px">Preview only, muted. It plays with sound on the TV.</div>` : `<img src="${esc(q.media_url)}" alt="Question picture">`}</div>` : '';
     m.innerHTML = `<div class="cols"><div class="main stack">
       <div class="panel stack">
         <div class="row"><span class="phase ${ph}"><i></i>${PHASES[ph] || ph}</span><span class="muted small">Round ${q.round} · ${esc(q.round_name)} · Question ${n} of ${r.length}</span><span class="grow"></span><span class="timer" id="timer"></span></div>
