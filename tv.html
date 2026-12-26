@@ -6,7 +6,7 @@
 <title>TV · Boxing Day Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=72">
+<link rel="stylesheet" href="css/app.css?v=75">
 <style>
 html,body{height:100%;overflow:hidden;background:#05070F}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -76,6 +76,18 @@ html,body{height:100%;overflow:hidden;background:#05070F}
 .bigsnap .cap{font-family:'Luckiest Guy',Impact,sans-serif;color:#B3121F;text-align:center;line-height:1.05;padding:14px 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bigsnap .rn{font:600 22px Inter,sans-serif;color:#6B5A48;text-align:center;padding-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qmpill.pending{visibility:hidden}
+.goalfx{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.goalfx .gbg{position:absolute;inset:0;background:radial-gradient(800px 500px at 50% 50%,rgba(31,122,61,.92),rgba(6,30,16,.96));animation:fadein .35s both}
+.goalfx .gin{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+.goalfx .ball{font-size:110px;animation:gball 1s cubic-bezier(.2,1.3,.4,1) both}
+.goalfx .gword{animation:gslam .6s .15s cubic-bezier(.3,1.5,.5,1) both,gpulse 1s 1s ease-in-out infinite}
+.goalfx .gteam{margin-top:-10px;animation:gslam .5s .55s cubic-bezier(.3,1.5,.5,1) both}
+.goalfx .gline{margin-top:18px;font:800 40px Inter,sans-serif;color:#fff;animation:fadein .4s .9s both}
+.goalfx .gscorer{margin-top:8px;font:600 26px Inter,sans-serif;color:#CFE9D6;animation:fadein .4s 1.1s both}
+.goalfx.out{animation:fadeout .6s both}
+@keyframes gslam{from{opacity:0;transform:scale(3.5) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(-3deg)}}
+@keyframes gpulse{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.06) rotate(-3deg)}}
+@keyframes gball{from{opacity:0;transform:translateY(-300px) rotate(-360deg)}to{opacity:1;transform:none}}
 .spk{position:absolute;z-index:5;pointer-events:none;text-shadow:0 0 12px rgba(255,220,120,.9);line-height:1}
 .introbanner{position:absolute;left:0;right:0;top:300px;z-index:4;display:flex;justify-content:center;pointer-events:none}
 .bigsnap.qmbig{background:linear-gradient(170deg,#FFE7A3,#E2B04A)}
@@ -90,12 +102,12 @@ html,body{height:100%;overflow:hidden;background:#05070F}
 <audio id="clip" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/vendor/qrcode.js"></script>
-<script src="js/config.js?v=72"></script>
-<script src="js/db.js?v=72"></script>
-<script src="js/ui.js?v=72"></script>
-<script src="js/sounds.js?v=72"></script>
-<script src="js/music.js?v=72"></script>
-<script src="js/snow.js?v=72"></script>
-<script src="js/tv.js?v=72"></script>
+<script src="js/config.js?v=75"></script>
+<script src="js/db.js?v=75"></script>
+<script src="js/ui.js?v=75"></script>
+<script src="js/sounds.js?v=75"></script>
+<script src="js/music.js?v=75"></script>
+<script src="js/snow.js?v=75"></script>
+<script src="js/tv.js?v=75"></script>
 </body>
 </html>

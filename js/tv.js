@@ -73,6 +73,31 @@
     if (!g[0]) return msg('<h1 class="q" style="font-size:48px">This quiz was deleted</h1>');
     Object.assign(S, { game: g[0], players, scores, buzzes });
     render();
+    goalCheck();
+  }
+
+  // ---------- goal alerts from the quizmaster page ----------
+  function goalCheck() {
+    const gl = (S.game.settings || {}).goal;
+    if (S.lastGoal === undefined) { S.lastGoal = gl ? gl.id : null; return; }
+    if (!gl || gl.id === S.lastGoal) return;
+    S.lastGoal = gl.id;
+    if ((S.game.settings || {}).goals !== false) showGoal(gl);
+  }
+  function showGoal(gl) {
+    stage.querySelectorAll('.goalfx').forEach((e) => e.remove());
+    const fx = document.createElement('div');
+    fx.className = 'goalfx';
+    fx.innerHTML = `<div class="gbg"></div><div class="gin">
+      <div class="ball">⚽</div>
+      <h1 class="toon gword" style="font-size:190px;color:#F6C453"><span class="bk" aria-hidden="true">GOAL!</span><span class="fr">GOAL!</span></h1>
+      <h2 class="toon gteam" style="font-size:96px"><span class="bk" aria-hidden="true">${esc(gl.short || gl.team)}!</span><span class="fr">${esc(gl.short || gl.team)}!</span></h2>
+      ${gl.line ? `<div class="gline">${esc(gl.line)}</div>` : ''}
+      ${gl.scorer ? `<div class="gscorer">${esc(gl.scorer)}${gl.min ? ' · ' + esc(gl.min) : ''}</div>` : ''}</div>`;
+    stage.appendChild(fx);
+    if (S.ctx) MUSIC.goal(S.ctx);
+    confetti(stage, 160); setTimeout(() => confetti(stage, 120), 1500);
+    setTimeout(() => { fx.classList.add('out'); setTimeout(() => fx.remove(), 700); }, 9000);
   }
 
   function render() {

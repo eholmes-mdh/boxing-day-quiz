@@ -158,5 +158,25 @@
     n.buffer = b; n.connect(f); f.connect(ng); ng.connect(ctx.destination); n.start(t);
   }
 
-  window.MUSIC = { start, stop, clock, timeUp, render, whoosh, sparkle, thump, playing: () => !!timer };
+  // stadium air horn plus a crowd roar for goal alerts
+  function goal(ctx) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [0, 0.55, 1.1].forEach((d, i) => [233, 293, 349].forEach((f) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), b = ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (i === 2 ? 1.12 : 1), t + d);
+      b.type = 'lowpass'; b.frequency.value = 2200;
+      const len = i === 2 ? 0.9 : 0.4;
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.08, t + d + 0.03); g.gain.setValueAtTime(0.08, t + d + len - 0.08); g.gain.linearRampToValueAtTime(0, t + d + len);
+      o.connect(b); b.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + len + 0.05);
+    }));
+    const len = 4.5, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), dd = buf.getChannelData(0);
+    for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.5;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.6); g.gain.setValueAtTime(0.35, t + 2.5); g.gain.linearRampToValueAtTime(0, t + len);
+    s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t); s.stop(t + len);
+  }
+
+  window.MUSIC = { start, stop, clock, timeUp, render, whoosh, sparkle, thump, goal, playing: () => !!timer };
 })();

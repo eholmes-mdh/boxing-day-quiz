@@ -57,6 +57,31 @@
     throw new Error('Could not create a game. Try again.');
   }
 
+  // ---------- live goal alerts (bottom corner, on every tab) ----------
+  function goalBar(list) {
+    let bar = document.getElementById('goalbar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'goalbar'; document.body.appendChild(bar); }
+    if (list !== undefined) S.goalLive = list;
+    const on = (S.game.settings || {}).goals !== false, open = S.goalOpen;
+    const lines = S.goalLive === null ? '<div class="small" style="color:#FB7185">Live scores can’t be reached right now. Use the buttons when they score.</div>'
+      : (S.goalLive || []).length ? S.goalLive.map((x) => `<div class="small"><b>${esc(x.line)}</b> <span class="muted">${esc(x.clock)}</span></div>`).join('') : '<div class="small muted">Checking the scores…</div>';
+    bar.innerHTML = `<button class="btn small ${on ? 'green' : ''}" id="gb-toggle" style="width:100%;justify-content:space-between">⚽ Goal alerts: ${on ? 'on' : 'off'} <span>${open ? '▾' : '▴'}</span></button>
+      ${open ? `<div class="stack" style="gap:8px;margin-top:10px">${lines}
+        <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="gb-on" ${on ? 'checked' : ''} style="width:20px;height:20px"> Show goals on the TV</label>
+        <div class="small muted">Gillingham and Spurs, checked every 30 seconds. Or press a button yourself:</div>
+        <div class="row">${GOALS.TEAMS.map((t) => `<button class="btn small gold" data-goal="${t.key}">Goal ${esc(t.short)}!</button>`).join('')}</div></div>` : ''}`;
+    $('#gb-toggle').onclick = () => { S.goalOpen = !S.goalOpen; goalBar(); };
+    if ($('#gb-on')) $('#gb-on').onchange = (e) => safe(async () => { await setGame({ settings: settings({ goals: e.target.checked }) }); goalBar(); });
+    bar.querySelectorAll('[data-goal]').forEach((b) => (b.onclick = () => {
+      const t = GOALS.TEAMS.find((x) => x.key === b.dataset.goal), l = (S.goalLive || []).find((x) => x.team.key === t.key);
+      sendGoal({ id: 'manual:' + Date.now(), team: t.name, short: t.short, line: '', scorer: '', min: '' });
+    }));
+    if (!GOALS.running()) GOALS.start((g) => { if ((S.game.settings || {}).goals !== false) sendGoal(g); }, (list) => goalBar(list));
+  }
+  function sendGoal(g) {
+    safe(async () => { await setGame({ settings: settings({ goal: Object.assign({}, g, { at: Date.now() }) }) }); toast(`⚽ GOAL ${g.short.toUpperCase()}! Showing on the TV`); });
+  }
+
   async function useGame(g) {
     S.game = g;
     localStorage.setItem('bdq-host-game', g.id);
@@ -64,6 +89,7 @@
     await loadAll();
     S.unsub = DB.subscribe(g.id, ['games', 'players', 'questions', 'answers', 'buzzes', 'scores'], debounce(() => safe(onData), 120));
     renderShell();
+    goalBar();
   }
 
   async function loadAll() {
